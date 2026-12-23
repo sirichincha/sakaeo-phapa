@@ -678,8 +678,13 @@
             <p class="text-xs text-slate-500 mt-0.5">กรอกรหัสผ่านประจำตัวเจ้าหน้าที่ หรือรหัสผ่านผู้ดูแลระบบ</p>
           </div>
           <div class="flex max-w-xs mx-auto gap-2">
-            <input type="password" id="teacher-pass-input" onkeydown="if(event.key==='Enter') unlockAdminFromInput('teacher-pass-input')" placeholder="กรอกรหัสผ่าน..." class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500">
-            <button type="button" onclick="unlockAdminFromInput('teacher-pass-input')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
+            <div class="relative flex-1">
+              <input type="password" id="teacher-pass-input" onkeydown="if(event.key==='Enter') unlockAdminFromInput('teacher-pass-input')" placeholder="กรอกรหัสผ่าน..." class="w-full rounded-xl border border-slate-300 pl-3.5 pr-10 py-2 text-sm outline-none focus:border-emerald-500">
+              <button type="button" onclick="togglePasswordVisibility('teacher-pass-input', this)" title="แสดงรหัสผ่าน" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-600 transition">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <button type="button" onclick="unlockAdminFromInput('teacher-pass-input')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shrink-0">
               เข้าสู่ระบบ
             </button>
           </div>
@@ -758,7 +763,12 @@
           <p class="text-xs text-slate-500 mt-1">ตรวจสอบสลิป แก้ไขยอด และจัดการสิทธิ์เจ้าหน้าที่</p>
         </div>
         <div class="space-y-3">
-          <input type="password" id="admin-gate-password" onkeydown="if(event.key==='Enter') unlockAdminFromInput('admin-gate-password')" placeholder="กรอกรหัสผ่านเจ้าหน้าที่ / ผู้ดูแลระบบ..." class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+          <div class="relative">
+            <input type="password" id="admin-gate-password" onkeydown="if(event.key==='Enter') unlockAdminFromInput('admin-gate-password')" placeholder="กรอกรหัสผ่านเจ้าหน้าที่ / ผู้ดูแลระบบ..." class="w-full rounded-xl border border-slate-300 pl-11 pr-11 py-3 text-center text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+            <button type="button" onclick="togglePasswordVisibility('admin-gate-password', this)" title="แสดงรหัสผ่าน" class="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-slate-600 transition">
+              <i data-lucide="eye" class="w-5 h-5"></i>
+            </button>
+          </div>
           <button onclick="unlockAdminFromInput('admin-gate-password')" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md transition">
             เข้าสู่ระบบจัดการข้อมูล
           </button>
@@ -1104,6 +1114,8 @@
     // ----- 🔗 ตั้งค่า URL ของ Google Apps Script Web App API -----
     const API_URL = "https://script.google.com/macros/s/AKfycbwiUMmRPH_AgK6H8dYKShwUZw2tVzHvDSWVFwcNQ6CV8xqgVVXRA_UBiusjmq1rjktF/exec";
     const REFRESH_INTERVAL_MS = 10000; // อัปเดตอัตโนมัติทุก 10 วินาที
+    const AUTH_STORAGE_KEY = "sakaeo_phapa_auth_session_v1";
+    const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // ตัดออกจากระบบอัตโนมัติหากไม่ใช้งานเกิน 30 นาที
     // -------------------------------------------------------------
 
     // ตัวแปรสถานะของระบบ
@@ -1118,6 +1130,7 @@
     let isAdminUnlocked = false;
     let activeStaffUser = null;
     let activeAuthPassword = ""; // เก็บในหน่วยความจำเพื่อยืนยันตัวตนเวลาส่ง POST
+    let lastActivitySaveMs = 0;
     let currentAdminPage = 1;
     const itemsPerPage = 10;
     let selectedRowIds = new Set();
@@ -1497,6 +1510,88 @@
     });
 
     // --- 5.6 ระบบล็อกอินและสิทธิ์เจ้าหน้าที่ ---
+    function togglePasswordVisibility(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      if (!input || !btnEl) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      const iconSizeClass = inputId === 'admin-gate-password' ? 'w-5 h-5' : 'w-4 h-4';
+      btnEl.innerHTML = isPassword
+        ? `<i data-lucide="eye-off" class="${iconSizeClass}"></i>`
+        : `<i data-lucide="eye" class="${iconSizeClass}"></i>`;
+      btnEl.title = isPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
+      lucide.createIcons();
+    }
+
+    function saveAuthSession(user, password) {
+      try {
+        const now = Date.now();
+        const sessionObj = { user, pass: password, lastActivity: now };
+        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(sessionObj))));
+        localStorage.setItem(AUTH_STORAGE_KEY, encoded);
+        lastActivitySaveMs = now;
+      } catch (e) {
+        console.warn("Unable to save session:", e);
+      }
+    }
+
+    function clearAuthSession() {
+      try {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function restoreAuthSession() {
+      try {
+        const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+        if (!raw) return;
+        const sessionObj = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!sessionObj || !sessionObj.user || !sessionObj.pass || !sessionObj.lastActivity) {
+          clearAuthSession();
+          return;
+        }
+        // ตรวจสอบว่าไม่ได้ใช้งานเกินเวลาที่กำหนดหรือไม่
+        if (Date.now() - sessionObj.lastActivity > IDLE_TIMEOUT_MS) {
+          clearAuthSession();
+          return;
+        }
+        isAdminUnlocked = true;
+        activeStaffUser = sessionObj.user;
+        activeAuthPassword = sessionObj.pass;
+        saveAuthSession(activeStaffUser, activeAuthPassword); // อัปเดตเวลาล่าสุด
+        updateAdminLockUI();
+        if (activeStaffUser.role === "SUPER_ADMIN") fetchStaffList();
+      } catch (e) {
+        clearAuthSession();
+      }
+    }
+
+    function touchAuthActivity() {
+      if (!isAdminUnlocked || !activeStaffUser || !activeAuthPassword) return;
+      const now = Date.now();
+      // บันทึกเวลาล่าสุดลง localStorage ไม่ถี่เกินทุก 15 วินาที เพื่อไม่ให้หน่วงเครื่อง
+      if (now - lastActivitySaveMs >= 15000) {
+        saveAuthSession(activeStaffUser, activeAuthPassword);
+      }
+    }
+
+    function checkIdleTimeout() {
+      if (!isAdminUnlocked) return;
+      try {
+        const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+        if (!raw) {
+          lockAdminSession(true);
+          return;
+        }
+        const sessionObj = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!sessionObj || !sessionObj.lastActivity || (Date.now() - sessionObj.lastActivity > IDLE_TIMEOUT_MS)) {
+          lockAdminSession(true);
+        }
+      } catch (e) {
+        lockAdminSession(true);
+      }
+    }
+
     async function unlockAdminFromInput(inputId) {
       const inputEl = document.getElementById(inputId);
       const pass = inputEl ? inputEl.value.trim() : '';
@@ -1510,7 +1605,9 @@
           isAdminUnlocked = true;
           activeStaffUser = res.user;
           activeAuthPassword = pass;
+          saveAuthSession(res.user, pass);
           inputEl.value = '';
+          inputEl.type = 'password';
           updateAdminLockUI();
           if (res.user.role === "SUPER_ADMIN") fetchStaffList();
 
@@ -1526,6 +1623,28 @@
         }
       } catch (err) {
         Swal.fire({ icon: 'error', title: 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    function lockAdminSession(isTimeout = false) {
+      isAdminUnlocked = false;
+      activeStaffUser = null;
+      activeAuthPassword = "";
+      staffAccounts = [];
+      selectedRowIds.clear();
+      clearAuthSession();
+      updateAdminLockUI();
+
+      if (isTimeout) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'หมดเวลาการเข้าสู่ระบบ',
+          text: 'ระบบได้ออกจากระบบอัตโนมัติเนื่องจากไม่มีการใช้งานนานเกิน 30 นาที กรุณาเข้าสู่ระบบใหม่อีกครั้ง',
+          confirmButtonColor: '#2563eb',
+          confirmButtonText: 'ตกลง'
+        });
+      } else {
+        Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'ออกจากระบบเรียบร้อยแล้ว', showConfirmButton: false, timer: 1500 });
       }
     }
 
@@ -2563,8 +2682,18 @@
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       setDefaultTransferDateTime();
+      restoreAuthSession();
       fetchDonations(false);
       setInterval(() => fetchDonations(true), REFRESH_INTERVAL_MS);
+
+      // ตรวจจับการใช้งานของผู้ใช้เพื่อต่ออายุ Session และตัดออกอัตโนมัติเมื่อไม่ใช้นาน
+      ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(evt => {
+        window.addEventListener(evt, touchAuthActivity, { passive: true });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkIdleTimeout();
+      });
+      setInterval(checkIdleTimeout, 30000);
     });
   </script>
 </body>
