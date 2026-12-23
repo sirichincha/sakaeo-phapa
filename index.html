@@ -1292,16 +1292,27 @@
               <p class="text-xs text-slate-500">${escapeHtml(payload.classGroup)}</p>
               <p class="text-2xl font-black text-emerald-600 pt-1">${formatTHB(payload.amount)}</p>
             </div>
-            <div class="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-center">
-              <p class="text-sm font-bold text-blue-900">🖼️ ท่านต้องการจัดทำภาพขอบคุณและเผยแพร่ผ่านเพจโรงเรียนสระแก้วหรือไม่?</p>
-              <p class="text-xs text-blue-700 mt-1">หากต้องการ ระบบจะพาท่านไปยังหน้าสร้างภาพขอบคุณอัตโนมัติ</p>
+            <div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-1.5">
+              <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-xl mb-0.5">🖼️</div>
+              <p class="text-base font-extrabold text-slate-800 leading-snug">
+                จัดทำภาพขอบคุณและเผยแพร่<br>ผ่านเพจโรงเรียนสระแก้วหรือไม่?
+              </p>
+              <p class="text-xs text-slate-500 leading-relaxed">
+                กดปุ่มสีน้ำเงินด้านล่างเพื่อไปยังหน้าสร้างภาพขอบคุณได้ทันที
+              </p>
             </div>`,
           showCancelButton: true,
           confirmButtonColor: '#2563eb',
-          cancelButtonColor: '#10b981',
-          confirmButtonText: '✨ ต้องการ (ไปหน้าจัดทำภาพขอบคุณ)',
+          cancelButtonColor: '#94a3b8',
+          confirmButtonText: '✨ ต้องการจัดทำภาพขอบคุณ',
           cancelButtonText: 'ไม่ต้องการ (ดูยอดรวม)',
-          reverseButtons: true
+          reverseButtons: true,
+          customClass: {
+            popup: 'rounded-3xl',
+            actions: 'gap-2.5 mt-4 w-full px-2',
+            confirmButton: 'rounded-xl px-5 py-3 text-sm font-bold shadow-md',
+            cancelButton: 'rounded-xl px-5 py-3 text-sm font-bold'
+          }
         }).then((result) => {
           document.getElementById('publicTransferForm').reset();
           handleTransferGroupChange();
