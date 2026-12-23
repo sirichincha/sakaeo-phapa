@@ -1020,12 +1020,17 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <button onclick="exportRoomSummaryPDF()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
-            <i data-lucide="printer" class="w-4 h-4"></i> ส่งออก PDF / พิมพ์
-          </button>
-          <button onclick="exportRoomSummaryCSV()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ส่งออก Excel (CSV)
-          </button>
+          <div id="room-report-export-actions" class="hidden flex-wrap items-center gap-2">
+            <button onclick="exportRoomSummaryPDF()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="printer" class="w-4 h-4"></i> ส่งออก PDF / พิมพ์
+            </button>
+            <button onclick="exportRoomSummaryCSV()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ส่งออก Excel (CSV)
+            </button>
+          </div>
+          <span id="room-report-lock-hint" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-xs font-semibold">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i> ส่งออก PDF/Excel สำหรับเจ้าหน้าที่และ Admin
+          </span>
         </div>
       </div>
 
@@ -1554,7 +1559,22 @@
         mobDrawerOut.classList.toggle('flex', !!isUnlocked);
       }
 
+      updateRoomReportExportUI();
       lucide.createIcons();
+    }
+
+    function updateRoomReportExportUI() {
+      const isUnlocked = isAdminUnlocked && activeStaffUser;
+      const exportActions = document.getElementById('room-report-export-actions');
+      const lockHint = document.getElementById('room-report-lock-hint');
+      if (exportActions) {
+        exportActions.classList.toggle('hidden', !isUnlocked);
+        exportActions.classList.toggle('flex', !!isUnlocked);
+      }
+      if (lockHint) {
+        lockHint.classList.toggle('hidden', !!isUnlocked);
+        lockHint.classList.toggle('inline-flex', !isUnlocked);
+      }
     }
 
     // --- 5.7 จัดการตาราง Admin (ค้นหา, แก้ไข, ลบ, ส่งออก CSV) ---
@@ -2014,6 +2034,7 @@
       const modal = document.getElementById('room-report-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      updateRoomReportExportUI();
       renderRoomReportTable();
       lucide.createIcons();
     }
@@ -2065,6 +2086,10 @@
     }
 
     function exportRoomSummaryCSV() {
+      if (!isAdminUnlocked || !activeStaffUser) {
+        Swal.fire({ icon: 'warning', title: 'จำกัดสิทธิ์การใช้งาน', text: 'การส่งออกไฟล์ Excel สำหรับเจ้าหน้าที่และ Admin เท่านั้น' });
+        return;
+      }
       const levelFilter = document.getElementById('report-level-filter')?.value || 'ALL';
       const sortBy = document.getElementById('report-sort-by')?.value || 'ROOM';
       const { rows, totals } = getRoomSummaryData(levelFilter, sortBy);
@@ -2100,6 +2125,10 @@
     }
 
     function exportRoomSummaryPDF() {
+      if (!isAdminUnlocked || !activeStaffUser) {
+        Swal.fire({ icon: 'warning', title: 'จำกัดสิทธิ์การใช้งาน', text: 'การส่งออกไฟล์ PDF สำหรับเจ้าหน้าที่และ Admin เท่านั้น' });
+        return;
+      }
       const levelSelect = document.getElementById('report-level-filter');
       const levelFilter = levelSelect?.value || 'ALL';
       const levelLabel = levelSelect?.options[levelSelect.selectedIndex]?.text || 'ทุกระดับชั้น';
