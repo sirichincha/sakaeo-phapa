@@ -309,74 +309,74 @@
     </div>
 
     <!-- ==================== VIEW 1: LIVE DASHBOARD ==================== -->
-    <section id="view-dashboard" class="space-y-6">
+    <section id="view-dashboard" class="space-y-5">
 
-      <!-- Top Status & Controls -->
-      <div class="glass-card flex flex-wrap justify-between items-center gap-4 px-5 py-3.5 rounded-2xl border border-slate-200/80 shadow-sm">
-        <div class="flex items-center gap-2.5 text-sm text-slate-600">
-          <span class="flex h-3 w-3 relative">
+      <!-- Top Status & Controls (ปรับให้กระชับ ไม่แย่งความสนใจจากปุ่มทำบุญ) -->
+      <div class="glass-card flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="flex h-2.5 w-2.5 relative shrink-0">
             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
           </span>
-          <span class="font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full text-xs border border-emerald-200">LIVE REAL-TIME</span>
-          <span id="last-updated-time" class="text-xs text-slate-500">กำลังเชื่อมต่อ Google Sheets...</span>
+          <span class="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[11px] border border-emerald-200 shrink-0">LIVE</span>
+          <span id="last-updated-time" class="text-xs text-slate-500 truncate">กำลังเชื่อมต่อ...</span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="fetchDonations(false)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition" title="รีเฟรชข้อมูลทันที">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span>รีเฟรช</span>
+        <!-- ปุ่มเครื่องมือเสริมแบบกะทัดรัด (แสดงไอคอนบนมือถือ เพื่อไม่ให้รกหน้าจอ) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="fetchDonations(false)" class="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 transition" title="รีเฟรชข้อมูลทันที">
+            <i data-lucide="refresh-cw" class="w-4 h-4 sm:w-3.5 sm:h-3.5"></i>
+            <span class="hidden sm:inline">รีเฟรช</span>
           </button>
 
-          <button onclick="toggleSoundEffect()" id="sound-toggle-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-            <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-600"></i>
-            <span id="sound-label">เสียงแจ้งเตือน: เปิด</span>
+          <button onclick="toggleSoundEffect()" id="sound-toggle-btn" class="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="เปิด/ปิดเสียงแจ้งเตือน">
+            <i data-lucide="volume-2" class="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-600"></i>
+            <span id="sound-label" class="hidden md:inline">เสียง: เปิด</span>
           </button>
 
-          <button onclick="triggerCelebrationConfetti()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
-            <span>🎉</span> <span>ฉลองยอดบุญ</span>
+          <button onclick="triggerCelebrationConfetti()" class="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 transition" title="ฉลองยอดบุญ">
+            <span class="text-sm leading-none">🎉</span>
+            <span class="hidden md:inline">ฉลองยอดบุญ</span>
           </button>
 
-          <button onclick="switchTab('transfer')" class="hide-on-tv inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-white shadow-md hover:shadow-lg hover:scale-105 transition">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> ร่วมทำบุญออนไลน์
-          </button>
-
-          <button onclick="toggleTVMode()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition shadow-sm">
-            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> <span id="tv-mode-label">โหมดขึ้นจอโปรเจคเตอร์</span>
+          <button onclick="toggleTVMode()" class="inline-flex items-center gap-1 p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white transition shadow-sm" title="โหมดขึ้นจอโปรเจคเตอร์">
+            <i data-lucide="maximize-2" class="w-4 h-4 sm:w-3.5 sm:h-3.5"></i>
+            <span id="tv-mode-label" class="hidden md:inline">จอโปรเจคเตอร์</span>
           </button>
         </div>
       </div>
 
       <!-- Hero Grand Total Card -->
-      <div class="glass-card rounded-[2rem] p-6 md:p-10 shadow-2xl border border-emerald-200/70 text-center relative overflow-hidden">
+      <div class="glass-card rounded-[2rem] p-5 md:p-10 shadow-2xl border border-emerald-200/70 text-center relative overflow-hidden">
         <div class="absolute -top-28 -left-28 w-80 h-80 bg-emerald-300/30 rounded-full blur-3xl pointer-events-none"></div>
         <div class="absolute -bottom-28 -right-28 w-80 h-80 bg-amber-300/30 rounded-full blur-3xl pointer-events-none"></div>
 
         <div class="relative z-10 flex flex-col items-center">
-          <div class="relative mb-4 group cursor-pointer" onclick="triggerCelebrationConfetti()">
+          <div class="relative mb-3 group cursor-pointer" onclick="triggerCelebrationConfetti()">
             <div class="absolute -inset-1.5 bg-gradient-to-r from-amber-400 via-emerald-400 to-yellow-500 rounded-full blur opacity-60 group-hover:opacity-100 transition duration-500"></div>
-            <div class="relative w-24 h-24 md:w-32 md:h-32 rounded-full bg-white p-2 shadow-xl border-4 border-amber-400 transition-transform duration-300 group-hover:scale-105">
+            <div class="relative w-20 h-20 md:w-28 md:h-28 rounded-full bg-white p-2 shadow-xl border-4 border-amber-400 transition-transform duration-300 group-hover:scale-105">
               <img src="https://img2.pic.in.th/pic/sakaeo-logo-01e069aaa713786278.png"
                    onerror="this.src='https://placehold.co/150x150/10b981/ffffff?text=SAKAEW'"
                    alt="Logo" class="w-full h-full object-contain">
             </div>
           </div>
 
-          <span class="px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 border border-amber-300/80 text-amber-800 text-xs md:text-sm font-bold tracking-wide mb-2.5 shadow-sm">
+          <span class="px-4 py-1 rounded-full bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 border border-amber-300/80 text-amber-800 text-xs md:text-sm font-bold tracking-wide mb-2 shadow-sm">
             ✨ เพื่อฟื้นฟูและสร้างโอกาสทางการศึกษา ✨
           </span>
           <h2 class="text-2xl md:text-4xl lg:text-5xl font-black text-slate-800 tracking-tight">
             ยอดรวมผ้าป่าโรงเรียนสระแก้ว
           </h2>
-          <p class="slogan-subtitle mt-2 text-base md:text-xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 bg-clip-text text-transparent">
+          <p class="slogan-subtitle mt-1.5 text-base md:text-xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 bg-clip-text text-transparent">
             “จากสายน้ำ...สู่สายธารแห่งโอกาส”
           </p>
         </div>
 
         <!-- Grand Total Number -->
-        <div id="grand-total-box" class="relative z-10 my-7 p-6 md:p-10 bg-gradient-to-br from-emerald-50 via-teal-50/80 to-amber-50/70 rounded-3xl border-2 border-emerald-300/80 shadow-inner overflow-hidden">
+        <div id="grand-total-box" class="relative z-10 my-5 md:my-7 p-5 md:p-9 bg-gradient-to-br from-emerald-50 via-teal-50/80 to-amber-50/70 rounded-3xl border-2 border-emerald-300/80 shadow-inner overflow-hidden">
           <div class="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/70 to-transparent animate-shine pointer-events-none"></div>
 
-          <p class="text-xs md:text-sm font-extrabold text-emerald-800 uppercase tracking-widest mb-2 flex items-center justify-center gap-2">
+          <p class="text-xs md:text-sm font-extrabold text-emerald-800 uppercase tracking-widest mb-1.5 flex items-center justify-center gap-2">
             <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
             ยอดบริจาคสุทธิปัจจุบัน (บาท)
             <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -384,15 +384,36 @@
           <div id="grand-total-display" class="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black text-emerald-600 font-numeric tracking-tight break-words drop-shadow-sm">
             ฿0.00
           </div>
-          <div class="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs md:text-sm text-slate-600">
-            <span class="px-3.5 py-1 rounded-full bg-white/80 border border-emerald-200 shadow-sm">
+          <div class="mt-3.5 flex flex-wrap items-center justify-center gap-2.5 text-xs md:text-sm text-slate-600">
+            <span class="px-3.5 py-1 rounded-full bg-white/85 border border-emerald-200 shadow-sm">
               ผู้ร่วมทำบุญทั้งหมด <strong id="total-count-display" class="text-emerald-700 font-extrabold">0</strong> รายการ
             </span>
-            <button onclick="sendSadhuReaction()" class="px-4 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-white font-bold shadow-md hover:scale-105 active:scale-95 transition flex items-center gap-1.5">
-              <span>🙏 ร่วมอนุโมทนาสาธุ</span>
-              <span id="sadhu-counter" class="bg-white/25 px-2 py-0.5 rounded-full text-xs font-numeric">99</span>
+            <button onclick="sendSadhuReaction()" class="px-3.5 py-1 rounded-full bg-white/90 hover:bg-amber-50 text-amber-800 border border-amber-300 font-bold shadow-sm hover:scale-105 active:scale-95 transition flex items-center gap-1.5">
+              <span>🙏 อนุโมทนาสาธุ</span>
+              <span id="sadhu-counter" class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full text-xs font-numeric">99</span>
             </button>
           </div>
+        </div>
+
+        <!-- 🌟 ปุ่มหลัก Call-to-Action: ร่วมทำบุญออนไลน์ (เด่นชัด เข้ามาเห็นทันที) -->
+        <div class="hide-on-tv relative z-10 mb-6 flex flex-col items-center">
+          <button onclick="switchTab('transfer')" class="group relative w-full sm:w-auto sm:min-w-[360px] overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 p-4 md:px-10 md:py-4 text-white shadow-[0_12px_30px_-6px_rgba(245,158,11,0.65)] ring-4 ring-amber-200/80 hover:ring-amber-300 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
+            <div class="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none"></div>
+            <div class="relative flex items-center justify-center gap-3">
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm text-2xl shadow-inner group-hover:scale-110 transition-transform">
+                💛
+              </span>
+              <div class="text-left">
+                <div class="text-lg md:text-2xl font-extrabold leading-tight flex items-center gap-1.5">
+                  <span>ร่วมทำบุญออนไลน์</span>
+                  <i data-lucide="arrow-right" class="w-5 h-5 md:w-6 md:h-6 group-hover:translate-x-1 transition-transform"></i>
+                </div>
+                <p class="text-xs md:text-sm text-amber-50 font-medium mt-0.5">
+                  สแกน QR Code / โอนเงินและแนบสลิปได้ทันที
+                </p>
+              </div>
+            </div>
+          </button>
         </div>
 
         <!-- Breakdown Cards -->
@@ -959,7 +980,7 @@
   <footer class="bg-white/80 border-t border-slate-200/80 py-4 px-4 text-center text-xs text-slate-500 mt-8">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
       <p class="font-semibold text-slate-700">🏫 ระบบโอนเงินทำบุญและแสดงผลยอดรวมผ้าป่าเพื่อการศึกษา โรงเรียนสระแก้ว</p>
-      <p>พัฒนาโดย ศิริพงษ์ โคกมะณี • ขับเคลื่อนด้วย GitHub Pages + Google Apps Script API</p>
+      <p>พัฒนาโดย ศิริพงษ์ โคกมะณี</p>
     </div>
   </footer>
 
