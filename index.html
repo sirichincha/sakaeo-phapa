@@ -959,7 +959,7 @@
   <footer class="bg-white/80 border-t border-slate-200/80 py-4 px-4 text-center text-xs text-slate-500 mt-8">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
       <p class="font-semibold text-slate-700">🏫 ระบบโอนเงินทำบุญและแสดงผลยอดรวมผ้าป่าเพื่อการศึกษา โรงเรียนสระแก้ว</p>
-      <p>พัฒนาโดย : ศิริพงษ์ โคกมะณี </p>
+      <p>พัฒนาโดย ศิริพงษ์ โคกมะณี • ขับเคลื่อนด้วย GitHub Pages + Google Apps Script API</p>
     </div>
   </footer>
 
@@ -1270,15 +1270,27 @@
               <p class="text-base font-extrabold text-slate-800 pt-1">${escapeHtml(payload.donorName)}</p>
               <p class="text-xs text-slate-500">${escapeHtml(payload.classGroup)}</p>
               <p class="text-2xl font-black text-emerald-600 pt-1">${formatTHB(payload.amount)}</p>
+            </div>
+            <div class="mt-4 p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-center">
+              <p class="text-sm font-bold text-blue-900">🖼️ ท่านต้องการจัดทำภาพขอบคุณและเผยแพร่ผ่านเพจโรงเรียนสระแก้วหรือไม่?</p>
+              <p class="text-xs text-blue-700 mt-1">หากต้องการ ระบบจะพาท่านไปยังหน้าสร้างภาพขอบคุณอัตโนมัติ</p>
             </div>`,
-          confirmButtonColor: '#10b981',
-          confirmButtonText: 'ดูหน้าแสดงผลยอดรวม'
-        }).then(() => {
+          showCancelButton: true,
+          confirmButtonColor: '#2563eb',
+          cancelButtonColor: '#10b981',
+          confirmButtonText: '✨ ต้องการ (ไปหน้าจัดทำภาพขอบคุณ)',
+          cancelButtonText: 'ไม่ต้องการ (ดูยอดรวม)',
+          reverseButtons: true
+        }).then((result) => {
           document.getElementById('publicTransferForm').reset();
           handleTransferGroupChange();
           clearSlipPreview();
           setDefaultTransferDateTime();
           switchTab('dashboard');
+
+          if (result.isConfirmed) {
+            window.open('https://sk-donation-studio.vercel.app', '_blank');
+          }
         });
       } catch (err) {
         Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.message });
