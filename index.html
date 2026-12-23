@@ -93,6 +93,10 @@
       background: rgba(15, 23, 42, 0.92) !important;
       border-color: rgba(52, 211, 153, 0.22) !important;
     }
+    body.theme-midnight .ticker-item-card.ticker-item-new {
+      border-color: rgba(251, 113, 133, 0.65) !important;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.22) !important;
+    }
     body.theme-midnight .ticker-item-card p.font-bold {
       color: #f8fafc !important;
     }
@@ -1122,6 +1126,8 @@
     // ตัวแปรสถานะของระบบ
     let allDonations = [];
     let staffAccounts = [];
+    let knownDonationIds = new Set();
+    let newlyArrivedIds = new Set();
     let displayedTotal = 0;
     let isFirstRender = true;
     let isSoundEnabled = true;
@@ -1168,10 +1174,22 @@
       try {
         const res = await apiGet("getHistory");
         if (res.status === "success" && Array.isArray(res.data)) {
-          allDonations = res.data.map(item => ({
+          const incomingList = res.data.map(item => ({
             ...item,
             id: String(item.id)
           }));
+
+          // ตรวจจับรายการที่เพิ่งเข้ามาใหม่แบบเรียลไทม์หลังจากเปิดหน้าเว็บแล้ว
+          if (knownDonationIds.size > 0) {
+            incomingList.forEach(item => {
+              if (!knownDonationIds.has(item.id)) {
+                newlyArrivedIds.add(item.id);
+              }
+            });
+          }
+          incomingList.forEach(item => knownDonationIds.add(item.id));
+
+          allDonations = incomingList;
           renderDashboard();
           if (isAdminUnlocked) renderAdminTable();
           updateTimestampLabel();
@@ -1275,23 +1293,56 @@
         return;
       }
 
-      const loopItems = recentItems.length >= 3 ? [...recentItems, ...recentItems] : recentItems;
-      container.style.animation = recentItems.length >= 3 ? 'scrollVertical 35s linear infinite' : 'none';
+      const nowMs = Date.now();
+      const NEW_THRESHOLD_MS = 60 * 60 * 1000; // แสดงป้าย "ใหม่" สำหรับรายการภายใน 1 ชั่วโมงล่าสุด
+
+      const enrichedItems = recentItems.map((item, idx) => {
+        const isWithinTime = item.createdAtMs && (nowMs - Number(item.createdAtMs)) <= NEW_THRESHOLD_MS;
+        const isNew = newlyArrivedIds.has(item.id) || isWithinTime;
+        const isLatest = idx === 0;
+        return { ...item, isNew, isLatest };
+      });
+
+      const loopItems = enrichedItems.length >= 3 ? [...enrichedItems, ...enrichedItems] : enrichedItems;
+      container.style.animation = enrichedItems.length >= 3 ? 'scrollVertical 35s linear infinite' : 'none';
 
       container.innerHTML = loopItems.map(item => {
         const isOnline = item.type === 'ONLINE_TRANSFER';
         const badgeHtml = isOnline
-          ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">💳 โอนออนไลน์</span>`
-          : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">🏫 ยอดสายชั้น</span>`;
+          ? `<span class="shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">💳 โอนออนไลน์</span>`
+          : `<span class="shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">🏫 ยอดสายชั้น</span>`;
+
+        let statusTagHtml = '';
+        if (item.isNew) {
+          statusTagHtml = `
+            <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-sm">
+              <span class="relative flex h-1.5 w-1.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90"></span>
+                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
+              </span>
+              ใหม่
+            </span>`;
+        } else if (item.isLatest) {
+          statusTagHtml = `
+            <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-600 text-white shadow-sm">
+              ✨ ล่าสุด
+            </span>`;
+        }
+
+        const cardHighlightClass = item.isNew
+          ? 'ticker-item-new border-rose-300/90 ring-1 ring-rose-200/70 bg-gradient-to-r from-white via-white to-rose-50/40'
+          : 'border-slate-100 bg-white hover:border-emerald-300';
 
         return `
-          <div class="ticker-item-card flex items-center justify-between p-3.5 bg-white rounded-2xl shadow-sm border border-slate-100 hover:border-emerald-300 transition">
+          <div class="ticker-item-card flex items-center justify-between p-3.5 rounded-2xl shadow-sm border ${cardHighlightClass} transition">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-xl ${isOnline ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center font-bold shrink-0">
+              <div class="relative w-10 h-10 rounded-xl ${isOnline ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center font-bold shrink-0">
                 ${isOnline ? '🙏' : '🏫'}
+                ${item.isNew ? '<span class="absolute -top-1 -right-1 flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border-2 border-white"></span></span>' : ''}
               </div>
               <div class="min-w-0">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5">
+                  ${statusTagHtml}
                   <p class="font-bold text-slate-800 truncate">${escapeHtml(item.donorName)}</p>
                   ${badgeHtml}
                 </div>
