@@ -490,6 +490,10 @@
                   <p class="text-xs text-slate-500">ระบบจะนำยอดที่แจ้งหลายครั้งมารวมให้โดยอัตโนมัติ</p>
                 </div>
               </div>
+              <button onclick="openRoomReportModal()" class="hide-on-tv shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition" title="ดูรายงานสรุปรายห้อง และส่งออก PDF/Excel">
+                <i data-lucide="file-bar-chart-2" class="w-3.5 h-3.5"></i>
+                <span>รายงานรายห้อง</span>
+              </button>
             </div>
             <div id="class-ranking-list" class="space-y-3 max-h-[265px] overflow-y-auto pr-1">
               <div class="text-center py-12 text-slate-400 text-sm">กำลังโหลดสรุประดับชั้น...</div>
@@ -776,8 +780,12 @@
               <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มยอดสายชั้น
             </button>
 
+            <button onclick="openRoomReportModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i> รายงานรายห้อง (PDF/Excel)
+            </button>
+
             <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
-              <i data-lucide="download" class="w-4 h-4"></i> ส่งออก Excel (CSV)
+              <i data-lucide="download" class="w-4 h-4"></i> ส่งออกรายการทั้งหมด (CSV)
             </button>
           </div>
         </div>
@@ -971,6 +979,91 @@
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Room Summary Report (รายงานสรุปยอดบริจาครายห้อง PDF & Excel) -->
+  <div id="room-report-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden border border-slate-100 flex flex-col max-h-[92vh]">
+      <div class="px-6 py-4 bg-gradient-to-r from-emerald-50 via-teal-50 to-amber-50 border-b border-emerald-200/80 flex justify-between items-center">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+            <i data-lucide="file-bar-chart-2" class="w-5 h-5 text-emerald-600"></i> รายงานสรุปยอดบริจาคแยกตามห้องเรียน / ระดับชั้น
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">นับเฉพาะรายการที่ยืนยันยอดแล้ว • สามารถส่งออกเป็น PDF หรือ Excel (CSV) ได้ทันที</p>
+        </div>
+        <button onclick="closeRoomReportModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-xl hover:bg-white/70 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Toolbar: Filter, Sort, Export PDF & CSV -->
+      <div class="px-6 py-4 bg-slate-50/90 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="report-level-filter" onchange="renderRoomReportTable()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500">
+            <option value="ALL">🏫 แสดงทุกระดับชั้น / ทุกกลุ่ม</option>
+            <option value="ม.1">เฉพาะระดับชั้น ม.1</option>
+            <option value="ม.2">เฉพาะระดับชั้น ม.2</option>
+            <option value="ม.3">เฉพาะระดับชั้น ม.3</option>
+            <option value="ม.4">เฉพาะระดับชั้น ม.4</option>
+            <option value="ม.5">เฉพาะระดับชั้น ม.5</option>
+            <option value="ม.6">เฉพาะระดับชั้น ม.6</option>
+            <option value="OTHER">เฉพาะกลุ่มอื่นๆ (ครู/ศิษย์เก่า/ทั่วไป)</option>
+          </select>
+
+          <select id="report-sort-by" onchange="renderRoomReportTable()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500">
+            <option value="ROOM">🔢 เรียงตามระดับชั้น / ห้องเรียน (ม.1 → ม.6)</option>
+            <option value="AMOUNT_DESC">💰 เรียงตามยอดบริจาค (มาก → น้อย)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportRoomSummaryPDF()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> ส่งออก PDF / พิมพ์
+          </button>
+          <button onclick="exportRoomSummaryCSV()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ส่งออก Excel (CSV)
+          </button>
+        </div>
+      </div>
+
+      <!-- Summary KPI Strip -->
+      <div class="px-6 pt-4 pb-2 grid grid-cols-3 gap-3">
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 text-center">
+          <p class="text-[11px] font-bold text-slate-500">จำนวนห้อง / กลุ่ม</p>
+          <p id="report-kpi-rooms" class="text-lg md:text-xl font-black text-slate-800 font-numeric">0</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-center">
+          <p class="text-[11px] font-bold text-amber-800">จำนวนรายการรวม</p>
+          <p id="report-kpi-count" class="text-lg md:text-xl font-black text-amber-700 font-numeric">0</p>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200/80 text-center">
+          <p class="text-[11px] font-bold text-emerald-800">ยอดบริจาครวมสุทธิ</p>
+          <p id="report-kpi-total" class="text-lg md:text-xl font-black text-emerald-700 font-numeric">฿0.00</p>
+        </div>
+      </div>
+
+      <!-- Room Summary Table -->
+      <div class="p-6 pt-2 overflow-y-auto flex-1">
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full min-w-[640px] text-left border-collapse text-sm">
+            <thead class="bg-slate-100 border-b border-slate-200 text-xs uppercase text-slate-600 font-bold sticky top-0">
+              <tr>
+                <th class="p-3 w-14 text-center">ลำดับ</th>
+                <th class="p-3">ระดับชั้น / ห้องเรียน</th>
+                <th class="p-3 w-24 text-center">รายการ</th>
+                <th class="p-3 w-36 text-right">สายชั้น/เงินสด</th>
+                <th class="p-3 w-36 text-right">โอนออนไลน์</th>
+                <th class="p-3 w-40 text-right">ยอดรวม (บาท)</th>
+              </tr>
+            </thead>
+            <tbody id="room-report-tbody" class="divide-y divide-slate-100">
+              <tr><td colspan="6" class="p-8 text-center text-slate-400">กำลังคำนวณยอดรายห้อง...</td></tr>
+            </tbody>
+            <tfoot id="room-report-tfoot" class="bg-emerald-50/90 border-t-2 border-emerald-200 font-extrabold text-slate-800"></tfoot>
+          </table>
         </div>
       </div>
     </div>
@@ -1840,6 +1933,319 @@
       a.download = `รายงานยอดผ้าป่า_โรงเรียนสระแก้ว_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
+    }
+
+    // --- 5.10 ระบบรายงานสรุปยอดบริจาครายห้อง (ดูตาราง, ส่งออก Excel CSV และ PDF) ---
+    function parseRoomSortKey(name) {
+      const str = String(name || '').trim();
+      const roomMatch = str.match(/ม\.\s*([1-6])\s*\/\s*(\d+)/);
+      if (roomMatch) {
+        return [1, parseInt(roomMatch[1], 10), parseInt(roomMatch[2], 10), str];
+      }
+      const levelMatch = str.match(/ม\.\s*([1-6])/);
+      if (levelMatch) {
+        return [1, parseInt(levelMatch[1], 10), 0, str];
+      }
+      return [2, 99, 99, str];
+    }
+
+    function getRoomSummaryData(levelFilter = 'ALL', sortBy = 'ROOM') {
+      const approved = allDonations.filter(d => d.status !== 'PENDING');
+      const map = {};
+
+      approved.forEach(item => {
+        const groupName = (item.classGroup || 'ผู้มีจิตศรัทธาทั่วไป').trim();
+        if (!map[groupName]) {
+          map[groupName] = {
+            groupName,
+            count: 0,
+            classAmount: 0,
+            onlineAmount: 0,
+            totalAmount: 0
+          };
+        }
+        const amt = Number(item.amount) || 0;
+        map[groupName].count += 1;
+        map[groupName].totalAmount += amt;
+        if (item.type === 'ONLINE_TRANSFER') {
+          map[groupName].onlineAmount += amt;
+        } else {
+          map[groupName].classAmount += amt;
+        }
+      });
+
+      let rows = Object.values(map);
+
+      // กรองตามระดับชั้น
+      if (levelFilter === 'OTHER') {
+        rows = rows.filter(r => !/ม\.\s*[1-6]/.test(r.groupName));
+      } else if (levelFilter !== 'ALL') {
+        const levelNum = levelFilter.replace('ม.', '');
+        const regex = new RegExp(`ม\\.\\s*${levelNum}(?!\\d)`);
+        rows = rows.filter(r => regex.test(r.groupName));
+      }
+
+      // เรียงลำดับข้อมูล
+      if (sortBy === 'AMOUNT_DESC') {
+        rows.sort((a, b) => b.totalAmount - a.totalAmount || a.groupName.localeCompare(b.groupName, 'th'));
+      } else {
+        rows.sort((a, b) => {
+          const ka = parseRoomSortKey(a.groupName);
+          const kb = parseRoomSortKey(b.groupName);
+          if (ka[0] !== kb[0]) return ka[0] - kb[0];
+          if (ka[1] !== kb[1]) return ka[1] - kb[1];
+          if (ka[2] !== kb[2]) return ka[2] - kb[2];
+          return ka[3].localeCompare(kb[3], 'th');
+        });
+      }
+
+      const totals = rows.reduce((acc, r) => {
+        acc.count += r.count;
+        acc.classAmount += r.classAmount;
+        acc.onlineAmount += r.onlineAmount;
+        acc.totalAmount += r.totalAmount;
+        return acc;
+      }, { count: 0, classAmount: 0, onlineAmount: 0, totalAmount: 0 });
+
+      return { rows, totals };
+    }
+
+    function openRoomReportModal() {
+      const modal = document.getElementById('room-report-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderRoomReportTable();
+      lucide.createIcons();
+    }
+
+    function closeRoomReportModal() {
+      const modal = document.getElementById('room-report-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderRoomReportTable() {
+      const levelFilter = document.getElementById('report-level-filter')?.value || 'ALL';
+      const sortBy = document.getElementById('report-sort-by')?.value || 'ROOM';
+      const { rows, totals } = getRoomSummaryData(levelFilter, sortBy);
+
+      document.getElementById('report-kpi-rooms').textContent = rows.length.toLocaleString('th-TH');
+      document.getElementById('report-kpi-count').textContent = totals.count.toLocaleString('th-TH');
+      document.getElementById('report-kpi-total').textContent = formatTHB(totals.totalAmount);
+
+      const tbody = document.getElementById('room-report-tbody');
+      const tfoot = document.getElementById('room-report-tfoot');
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-10 text-center text-slate-400">ไม่พบข้อมูลยอดบริจาคในกลุ่มที่เลือก</td></tr>`;
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = rows.map((r, idx) => `
+        <tr class="hover:bg-slate-50/90 transition">
+          <td class="p-3 text-center text-slate-500 font-numeric">${idx + 1}</td>
+          <td class="p-3 font-bold text-slate-800">${escapeHtml(r.groupName)}</td>
+          <td class="p-3 text-center font-numeric text-slate-600">${r.count.toLocaleString('th-TH')}</td>
+          <td class="p-3 text-right font-numeric text-slate-700">${Number(r.classAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+          <td class="p-3 text-right font-numeric text-amber-700">${Number(r.onlineAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+          <td class="p-3 text-right font-extrabold font-numeric text-emerald-700">${formatTHB(r.totalAmount)}</td>
+        </tr>
+      `).join('');
+
+      tfoot.innerHTML = `
+        <tr>
+          <td colspan="2" class="p-3.5 text-right text-emerald-900">รวมทั้งหมด (${rows.length.toLocaleString('th-TH')} ห้อง/กลุ่ม)</td>
+          <td class="p-3.5 text-center font-numeric text-emerald-900">${totals.count.toLocaleString('th-TH')}</td>
+          <td class="p-3.5 text-right font-numeric text-slate-800">${Number(totals.classAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+          <td class="p-3.5 text-right font-numeric text-amber-800">${Number(totals.onlineAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+          <td class="p-3.5 text-right font-numeric text-emerald-700 text-base">${formatTHB(totals.totalAmount)}</td>
+        </tr>
+      `;
+    }
+
+    function exportRoomSummaryCSV() {
+      const levelFilter = document.getElementById('report-level-filter')?.value || 'ALL';
+      const sortBy = document.getElementById('report-sort-by')?.value || 'ROOM';
+      const { rows, totals } = getRoomSummaryData(levelFilter, sortBy);
+
+      if (rows.length === 0) {
+        Swal.fire({ icon: 'info', title: 'ไม่พบข้อมูลสำหรับส่งออก' });
+        return;
+      }
+
+      const headers = ['ลำดับ', 'ระดับชั้น / ห้องเรียน', 'จำนวนรายการ', 'ยอดสายชั้น/เงินสด (บาท)', 'ยอดโอนออนไลน์ (บาท)', 'ยอดรวมสุทธิ (บาท)'];
+      const csvRows = rows.map((r, idx) => [
+        idx + 1,
+        r.groupName,
+        r.count,
+        r.classAmount.toFixed(2),
+        r.onlineAmount.toFixed(2),
+        r.totalAmount.toFixed(2)
+      ]);
+      csvRows.push(['', 'รวมทั้งหมด', totals.count, totals.classAmount.toFixed(2), totals.onlineAmount.toFixed(2), totals.totalAmount.toFixed(2)]);
+
+      const csvContent = '\uFEFF' + [headers, ...csvRows]
+        .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const suffix = levelFilter === 'ALL' ? 'ทุกห้อง' : levelFilter;
+      a.download = `รายงานสรุปยอดรายห้อง_${suffix}_โรงเรียนสระแก้ว_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportRoomSummaryPDF() {
+      const levelSelect = document.getElementById('report-level-filter');
+      const levelFilter = levelSelect?.value || 'ALL';
+      const levelLabel = levelSelect?.options[levelSelect.selectedIndex]?.text || 'ทุกระดับชั้น';
+      const sortBy = document.getElementById('report-sort-by')?.value || 'ROOM';
+      const { rows, totals } = getRoomSummaryData(levelFilter, sortBy);
+
+      if (rows.length === 0) {
+        Swal.fire({ icon: 'info', title: 'ไม่พบข้อมูลสำหรับสร้างรายงาน PDF' });
+        return;
+      }
+
+      const now = new Date();
+      const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      const printedDateThai = `${now.getDate()} ${thaiMonths[now.getMonth()]} ${now.getFullYear() + 543} เวลา ${now.toTimeString().slice(0, 5)} น.`;
+
+      const tableRowsHtml = rows.map((r, idx) => `
+        <tr>
+          <td style="text-align:center;">${idx + 1}</td>
+          <td style="font-weight:600;">${escapeHtml(r.groupName)}</td>
+          <td style="text-align:center;">${r.count.toLocaleString('th-TH')}</td>
+          <td style="text-align:right;">${Number(r.classAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+          <td style="text-align:right;">${Number(r.onlineAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+          <td style="text-align:right; font-weight:700; color:#047857;">${Number(r.totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+        </tr>
+      `).join('');
+
+      const printWindow = window.open('', '_blank', 'width=960,height=800');
+      if (!printWindow) {
+        Swal.fire({ icon: 'warning', title: 'เบราว์เซอร์บล็อกหน้าต่างพิมพ์', text: 'กรุณาอนุญาต Pop-up เพื่อเปิดหน้าต่างบันทึก PDF' });
+        return;
+      }
+
+      printWindow.document.write(`
+        <!DOCTYPE html>
+        <html lang="th">
+        <head>
+          <meta charset="UTF-8">
+          <title>รายงานสรุปยอดบริจาครายห้อง - ผ้าป่าโรงเรียนสระแก้ว</title>
+          <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+          <style>
+            @page { size: A4 portrait; margin: 15mm; }
+            body { font-family: 'Sarabun', sans-serif; color: #1e293b; margin: 0; padding: 20px; background: #fff; }
+            .no-print { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed #cbd5e1; }
+            .btn { padding: 8px 16px; border-radius: 8px; border: none; font-family: 'Sarabun', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+            .btn-print { background: #e11d48; color: #fff; }
+            .btn-close { background: #e2e8f0; color: #334155; }
+            .header { text-align: center; margin-bottom: 18px; }
+            .header img { height: 64px; margin-bottom: 6px; }
+            .header h1 { font-size: 20px; font-weight: 800; margin: 0; color: #0f172a; }
+            .header h2 { font-size: 15px; font-weight: 700; margin: 4px 0; color: #047857; }
+            .meta { font-size: 12px; color: #475569; margin-top: 6px; }
+            .summary-box { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+            .kpi { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; text-align: center; background: #f8fafc; }
+            .kpi-label { font-size: 11px; color: #64748b; }
+            .kpi-val { font-size: 16px; font-weight: 800; color: #0f172a; }
+            table { width: 100%; border-collapse: collapse; font-size: 13px; }
+            th, td { border: 1px solid #cbd5e1; padding: 7px 10px; }
+            th { background: #f1f5f9; font-weight: 700; color: #0f172a; }
+            tbody tr:nth-child(even) { background: #f8fafc; }
+            tfoot td { background: #ecfdf5; font-weight: 800; font-size: 14px; border-top: 2px solid #10b981; }
+            .signatures { display: flex; justify-content: space-between; margin-top: 36px; page-break-inside: avoid; font-size: 13px; }
+            .sig-box { width: 44%; text-align: center; }
+            .sig-line { margin-top: 34px; border-bottom: 1px dotted #475569; width: 80%; margin-left: auto; margin-right: auto; }
+            @media print {
+              body { padding: 0; }
+              .no-print { display: none !important; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="no-print">
+            <button class="btn btn-print" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+            <button class="btn btn-close" onclick="window.close()">ปิดหน้าต่าง</button>
+          </div>
+
+          <div class="header">
+            <img src="https://img2.pic.in.th/pic/sakaeo-logo-01e069aaa713786278.png" alt="Logo">
+            <h1>รายงานสรุปยอดบริจาคผ้าป่าเพื่อการศึกษา โรงเรียนสระแก้ว</h1>
+            <h2>แยกตามระดับชั้น / ห้องเรียน (${escapeHtml(levelLabel.replace(/^[^\u0E00-\u0E7F]+/, ''))})</h2>
+            <div class="meta">ข้อมูล ณ วันที่ ${printedDateThai} • นับเฉพาะรายการที่ยืนยันยอดแล้ว</div>
+          </div>
+
+          <div class="summary-box">
+            <div class="kpi">
+              <div class="kpi-label">จำนวนห้อง / กลุ่ม</div>
+              <div class="kpi-val">${rows.length.toLocaleString('th-TH')} ห้อง/กลุ่ม</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">จำนวนรายการทั้งหมด</div>
+              <div class="kpi-val">${totals.count.toLocaleString('th-TH')} รายการ</div>
+            </div>
+            <div class="kpi" style="background:#ecfdf5; border-color:#6ee7b7;">
+              <div class="kpi-label" style="color:#065f46;">ยอดบริจาครวมสุทธิ</div>
+              <div class="kpi-val" style="color:#047857;">${formatTHB(totals.totalAmount)}</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width:48px; text-align:center;">ลำดับ</th>
+                <th style="text-align:left;">ระดับชั้น / ห้องเรียน</th>
+                <th style="width:72px; text-align:center;">รายการ</th>
+                <th style="width:115px; text-align:right;">สายชั้น/เงินสด (บาท)</th>
+                <th style="width:115px; text-align:right;">โอนออนไลน์ (บาท)</th>
+                <th style="width:125px; text-align:right;">ยอดรวมสุทธิ (บาท)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${tableRowsHtml}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2" style="text-align:right;">รวมทั้งหมด (${rows.length.toLocaleString('th-TH')} ห้อง/กลุ่ม)</td>
+                <td style="text-align:center;">${totals.count.toLocaleString('th-TH')}</td>
+                <td style="text-align:right;">${Number(totals.classAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+                <td style="text-align:right;">${Number(totals.onlineAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+                <td style="text-align:right; color:#047857;">${Number(totals.totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="signatures">
+            <div class="sig-box">
+              <div>ลงชื่อผู้จัดทำรายงาน</div>
+              <div class="sig-line"></div>
+              <div style="margin-top:6px;">( .......................................................... )</div>
+              <div style="margin-top:2px; color:#64748b;">เจ้าหน้าที่การเงิน / ผู้บันทึกข้อมูล</div>
+            </div>
+            <div class="sig-box">
+              <div>ลงชื่อผู้ตรวจสอบ</div>
+              <div class="sig-line"></div>
+              <div style="margin-top:6px;">( .......................................................... )</div>
+              <div style="margin-top:2px; color:#64748b;">หัวหน้างานการเงิน / คณะกรรมการผ้าป่า</div>
+            </div>
+          </div>
+
+          <script>
+            window.onload = function() {
+              setTimeout(function() { window.print(); }, 500);
+            };
+          <\/script>
+        </body>
+        </html>
+      `);
+      printWindow.document.close();
     }
 
     function cycleTheme() {
