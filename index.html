@@ -20,6 +20,9 @@
   <!-- Canvas Confetti -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
+  <!-- jsQR สำหรับสแกน Mini-QR Code บนสลิปธนาคารเพื่อตรวจสอบสลิปจริงและป้องกันสลิปซ้ำ -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
   <!-- ===================================================================== -->
   <!-- ส่วนที่ 1: การตั้งค่า Tailwind และสไตล์/ธีมสีของหน้าเว็บ (CSS)              -->
   <!-- ===================================================================== -->
@@ -628,9 +631,12 @@
 
             <div id="slip-preview-wrapper" class="hidden mt-3 relative bg-slate-100 p-2 rounded-2xl border border-slate-200 text-center">
               <img id="slip-preview-img" class="max-h-60 rounded-xl mx-auto object-contain shadow-sm" alt="ตัวอย่างสลิป">
-              <button type="button" onclick="clearSlipPreview()" class="mt-2 inline-flex items-center gap-1 text-xs text-red-600 font-semibold hover:underline">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> เปลี่ยนรูปสลิปใหม่
-              </button>
+              <div id="slip-verify-badge" class="hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold"></div>
+              <div>
+                <button type="button" onclick="clearSlipPreview()" class="mt-2 inline-flex items-center gap-1 text-xs text-red-600 font-semibold hover:underline">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> เปลี่ยนรูปสลิปใหม่
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1142,6 +1148,9 @@
     const itemsPerPage = 10;
     let selectedRowIds = new Set();
     let compressedSlipBase64 = null;
+    let currentSlipQrHash = "";
+    let currentSlipImageHash = "";
+    let currentSlipBankName = "";
 
     // --- 5.1 ฟังก์ชันกลางสำหรับเรียกใช้งาน API (GET / POST) ---
     async function apiGet(action) {
@@ -1255,165 +1264,145 @@
       if (grandTotal !== displayedTotal) {
         if (!isFirstRender && grandTotal > displayedTotal) {
           playAuspiciousChime();
-          triggerCelebrationConfetti();
-        }
-        animateCurrencyValue('grand-total-display', displayedTotal, grandTotal, 1400);
-        const totalBox = document.getElementById('grand-total-display');
-        totalBox.classList.remove('animate-pop');
-        void totalBox.offsetWidth;
-        totalBox.classList.add('animate-pop');
-        displayedTotal = grandTotal;
-      } else if (grandTotal === 0) {
-        document.getElementById('grand-total-display').textContent = formatTHB(0);
-      }
-
-      isFirstRender = false;
-
-      document.getElementById('total-count-display').textContent = approvedList.length.toLocaleString('th-TH');
-      document.getElementById('sub-class-total').textContent = formatTHB(classTotal);
-      document.getElementById('sub-class-count').textContent = `${classCount.toLocaleString('th-TH')} รายการ`;
-      document.getElementById('sub-transfer-total').textContent = formatTHB(transferTotal);
-      document.getElementById('sub-transfer-count').textContent = `${transferCount.toLocaleString('th-TH')} รายการ`;
-      document.getElementById('top-donor-name').textContent = topDonor.name;
-      document.getElementById('top-donor-amount').textContent = topDonor.amount > 0 ? formatTHB(topDonor.amount) : '฿0.00';
-
-      renderRecentMarquee(approvedList.slice(0, 12));
-      renderClassLeaderboard(classSummaryMap, grandTotal);
+    // --- 5.4 จัดการฟอร์มแจ้งโอนเงินออนไลน์ (แนบสลิป + ตรวจสอบสลิปซ้ำ) ---
+    async function sha256Hex(data) {
+      const buffer = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+      const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    function renderRecentMarquee(recentItems) {
-      const container = document.getElementById('recent-ticker-list');
-      if (!recentItems || recentItems.length === 0) {
-        container.style.animation = 'none';
-        container.innerHTML = `
-          <div class="text-center py-20 text-slate-400 space-y-2">
-            <p class="text-base font-semibold">ยังไม่มีรายการบริจาคในขณะนี้</p>
-            <p class="text-xs">กดที่ปุ่ม "แจ้งโอนเงินทำบุญ" หรือ "บันทึกยอดสายชั้น" เพื่อเริ่มบันทึกข้อมูลแรก</p>
-          </div>`;
-        return;
-      }
+    function checkClientDuplicateSlip(qrHash, imgHash) {
+      const tokens = [];
+      if (qrHash) tokens.push(`QR:${qrHash}`);
+      if (imgHash) tokens.push(`FILE:${imgHash}`);
+      if (tokens.length === 0) return null;
 
-      const nowMs = Date.now();
-      const NEW_THRESHOLD_MS = 60 * 60 * 1000; // แสดงป้าย "ใหม่" สำหรับรายการภายใน 1 ชั่วโมงล่าสุด
-
-      const enrichedItems = recentItems.map((item, idx) => {
-        const isWithinTime = item.createdAtMs && (nowMs - Number(item.createdAtMs)) <= NEW_THRESHOLD_MS;
-        const isNew = newlyArrivedIds.has(item.id) || isWithinTime;
-        const isLatest = idx === 0;
-        return { ...item, isNew, isLatest };
-      });
-
-      const loopItems = enrichedItems.length >= 3 ? [...enrichedItems, ...enrichedItems] : enrichedItems;
-      container.style.animation = enrichedItems.length >= 3 ? 'scrollVertical 35s linear infinite' : 'none';
-
-      container.innerHTML = loopItems.map(item => {
-        const isOnline = item.type === 'ONLINE_TRANSFER';
-        const badgeHtml = isOnline
-          ? `<span class="shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200">💳 โอนออนไลน์</span>`
-          : `<span class="shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">🏫 ยอดสายชั้น</span>`;
-
-        let statusTagHtml = '';
-        if (item.isNew) {
-          statusTagHtml = `
-            <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-sm">
-              <span class="relative flex h-1.5 w-1.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90"></span>
-                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
-              </span>
-              ใหม่
-            </span>`;
-        } else if (item.isLatest) {
-          statusTagHtml = `
-            <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-600 text-white shadow-sm">
-              ✨ ล่าสุด
-            </span>`;
-        }
-
-        const cardHighlightClass = item.isNew
-          ? 'ticker-item-new border-rose-300/90 ring-1 ring-rose-200/70 bg-gradient-to-r from-white via-white to-rose-50/40'
-          : 'border-slate-100 bg-white hover:border-emerald-300';
-
-        return `
-          <div class="ticker-item-card flex items-center justify-between p-3.5 rounded-2xl shadow-sm border ${cardHighlightClass} transition">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="relative w-10 h-10 rounded-xl ${isOnline ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center font-bold shrink-0">
-                ${isOnline ? '🙏' : '🏫'}
-                ${item.isNew ? '<span class="absolute -top-1 -right-1 flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border-2 border-white"></span></span>' : ''}
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  ${statusTagHtml}
-                  <p class="font-bold text-slate-800 truncate">${escapeHtml(item.donorName)}</p>
-                  ${badgeHtml}
-                </div>
-                <p class="text-xs text-slate-500 truncate">${escapeHtml(item.classGroup || '-')} • ${escapeHtml(item.timestampStr || '')}</p>
-              </div>
-            </div>
-            <div class="shrink-0 pl-3 text-right">
-              <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-sm font-numeric border border-emerald-200">
-                + ${formatTHB(item.amount)}
-              </span>
-            </div>
-          </div>`;
-      }).join('');
+      return allDonations.find(item => {
+        if (!item.slipFingerprint) return false;
+        const existingTokens = String(item.slipFingerprint).split('|').map(t => t.trim());
+        return tokens.some(tok => existingTokens.includes(tok));
+      }) || null;
     }
 
-    function renderClassLeaderboard(summaryMap, grandTotal) {
-      const container = document.getElementById('class-ranking-list');
-      const entries = Object.entries(summaryMap).sort((a, b) => b[1] - a[1]);
-
-      if (entries.length === 0) {
-        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">ยังไม่มีข้อมูลสรุปตามระดับชั้น</div>`;
-        return;
-      }
-
-      container.innerHTML = entries.map(([groupName, sumAmount], idx) => {
-        const percent = grandTotal > 0 ? Math.min(100, Math.round((sumAmount / grandTotal) * 100)) : 0;
-        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-        return `
-          <div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/70 space-y-1.5 hover:border-amber-300 transition">
-            <div class="flex justify-between items-center text-sm">
-              <span class="font-bold text-slate-800 truncate"><span class="mr-1">${medal}</span> ${escapeHtml(groupName)}</span>
-              <span class="font-extrabold text-emerald-700 font-numeric">${formatTHB(sumAmount)}</span>
-            </div>
-            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 rounded-full transition-all duration-500" style="width: ${percent}%"></div>
-            </div>
-          </div>`;
-      }).join('');
-    }
-
-    // --- 5.4 จัดการฟอร์มแจ้งโอนเงินออนไลน์ (แนบสลิป) ---
+    function scanQrAndCompressSlip(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            // 1. สแกนหา QR Code บนสลิปที่ความละเอียดเหมาะสม (สูงสุด 1200px)
+            let qrData = "";
+            if (typeof jsQR === 'function') {
+              const scanCanvas = document.createElement('canvas');
+              let sw = img.width, sh = img.height;
+    // --- 5.4 จัดการฟอร์มแจ้งโอนเงินออนไลน์ (แนบสลิป + ตรวจสอบสลิปจริงและป้องกันสลิปซ้ำ) ---
     document.getElementById('slip-upload').addEventListener('change', async function(e) {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 15 * 1024 * 1024) {
-        Swal.fire({ icon: 'error', title: 'ไฟล์ใหญ่เกินไป', text: 'กรุณาเลือกไฟล์ภาพขนาดไม่เกิน 15MB', confirmButtonColor: '#d97706' });
-        this.value = '';
+      if (!file.type.startsWith('image/')) {
+        Swal.fire({ icon: 'error', title: 'ไฟล์ไม่ถูกต้อง', text: 'กรุณาเลือกเฉพาะไฟล์รูปภาพสลิปโอนเงินเท่านั้น', confirmButtonColor: '#d97706' });
+        clearSlipPreview();
         return;
       }
-      document.getElementById('slip-file-label').textContent = `กำลังย่อขนาดภาพ: ${file.name}...`;
+      if (file.size > 15 * 1024 * 1024) {
+        Swal.fire({ icon: 'error', title: 'ไฟล์ใหญ่เกินไป', text: 'กรุณาเลือกไฟล์ภาพขนาดไม่เกิน 15MB', confirmButtonColor: '#d97706' });
+        clearSlipPreview();
+        return;
+      }
+
+      const labelEl = document.getElementById('slip-file-label');
+      labelEl.textContent = `กำลังตรวจสอบสลิปและสแกน QR Code...`;
+
       try {
-        compressedSlipBase64 = await compressImageFile(file, 750, 0.72);
+        // 1. สแกน QR Code จากรูปภาพเพื่อยืนยันว่าเป็นสลิปโอนเงินจากธนาคารจริง
+        const qrRawText = await scanSlipQrFromFile(file);
+        if (!qrRawText) {
+          clearSlipPreview();
+          Swal.fire({
+            icon: 'error',
+            title: 'ไม่ใช่รูปสลิปโอนเงิน',
+            html: 'ไม่พบ <b>QR Code ตรวจสอบสลิป</b> ในรูปภาพนี้<br><span class="text-sm text-slate-600">กรุณาแนบเฉพาะรูปสลิปโอนเงินจากแอปธนาคารที่คมชัดและไม่ถูกตัดขอบเท่านั้น</span>',
+            confirmButtonColor: '#dc2626',
+            confirmButtonText: 'เลือกรูปสลิปใหม่'
+          });
+          return;
+        }
+
+        // 2. ตรวจสอบโครงสร้าง Mini-QR มาตรฐานสลิปธนาคารแห่งประเทศไทย (BOT)
+        const slipCheck = validateThaiBankSlipQR(qrRawText);
+        if (!slipCheck.valid) {
+          clearSlipPreview();
+          Swal.fire({
+            icon: 'error',
+            title: 'รูปภาพนี้ไม่ใช่สลิปโอนเงิน',
+            text: slipCheck.reason,
+            confirmButtonColor: '#dc2626',
+            confirmButtonText: 'เลือกรูปสลิปใหม่'
+          });
+          return;
+        }
+
+        // 3. ย่อขนาดภาพและสร้างรหัส Fingerprint (SHA-256) สำหรับตรวจสลิปซ้ำ
+        const compressed = await compressImageFile(file, 750, 0.72);
+        const qrHash = await sha256Hex(qrRawText.trim());
+        const fileHash = await sha256Hex(await file.arrayBuffer());
+
+        // 4. ตรวจสอบเบื้องต้นทันทีว่าสลิปนี้เคยถูกใช้ในระบบแล้วหรือไม่
+        const dupFound = allDonations.some(item => {
+          if (!item.slipFingerprint) return false;
+          const tokens = String(item.slipFingerprint).split('|').map(t => t.trim());
+          return tokens.includes(`QR:${qrHash}`) || tokens.includes(`FILE:${fileHash}`);
+        });
+
+        if (dupFound) {
+          clearSlipPreview();
+          Swal.fire({
+            icon: 'warning',
+            title: 'ตรวจพบสลิปโอนเงินซ้ำ!',
+            text: 'สลิปโอนเงินฉบับนี้ถูกใช้แจ้งทำบุญในระบบไปแล้ว ไม่สามารถใช้ซ้ำได้',
+            confirmButtonColor: '#d97706',
+            confirmButtonText: 'รับทราบ'
+          });
+          return;
+        }
+
+        // ผ่านการตรวจสอบทั้งหมด
+        compressedSlipBase64 = compressed;
+        currentSlipQrHash = qrHash;
+        currentSlipImageHash = fileHash;
+        currentSlipBankName = slipCheck.bankName;
+
         document.getElementById('slip-preview-img').src = compressedSlipBase64;
+        const badgeEl = document.getElementById('slip-verify-badge');
+        badgeEl.textContent = `✅ ตรวจสอบแล้ว: สลิปโอนเงินจริง (${slipCheck.bankName})`;
+        badgeEl.classList.remove('hidden');
         document.getElementById('slip-preview-wrapper').classList.remove('hidden');
-        document.getElementById('slip-file-label').textContent = `แนบสลิปเรียบร้อย: ${file.name}`;
+        labelEl.textContent = `แนบสลิปเรียบร้อย: ${file.name}`;
       } catch (err) {
-        Swal.fire({ icon: 'error', title: 'อ่านไฟล์รูปภาพไม่สำเร็จ', text: err.message });
+        clearSlipPreview();
+        Swal.fire({ icon: 'error', title: 'ตรวจสอบรูปภาพไม่สำเร็จ', text: err.message });
       }
     });
 
     function clearSlipPreview() {
       compressedSlipBase64 = null;
+      currentSlipQrHash = "";
+      currentSlipImageHash = "";
+      currentSlipBankName = "";
       document.getElementById('slip-upload').value = '';
       document.getElementById('slip-preview-wrapper').classList.add('hidden');
-      document.getElementById('slip-file-label').textContent = 'รองรับไฟล์ภาพ JPG, PNG (ระบบย่อขนาดภาพอัตโนมัติ)';
+      const badgeEl = document.getElementById('slip-verify-badge');
+      if (badgeEl) {
+        badgeEl.textContent = '';
+        badgeEl.classList.add('hidden');
+      }
+      document.getElementById('slip-file-label').textContent = 'รองรับไฟล์ภาพ JPG, PNG (ระบบตรวจสอบสลิปจริงอัตโนมัติ)';
     }
 
     document.getElementById('publicTransferForm').addEventListener('submit', async function(e) {
       e.preventDefault();
-      if (!compressedSlipBase64) {
-        Swal.fire({ icon: 'warning', title: 'กรุณาแนบสลิปโอนเงิน', text: 'โปรดเลือกรูปภาพสลิปโอนเงินก่อนกดยืนยัน', confirmButtonColor: '#d97706' });
+      if (!compressedSlipBase64 || !currentSlipQrHash) {
+        Swal.fire({ icon: 'warning', title: 'กรุณาแนบสลิปโอนเงินจริง', text: 'โปรดเลือกรูปภาพสลิปโอนเงินจากแอปธนาคารที่ผ่านการตรวจสอบก่อนกดยืนยัน', confirmButtonColor: '#d97706' });
         return;
       }
 
@@ -1421,8 +1410,8 @@
       btn.disabled = true;
 
       Swal.fire({
-        title: 'กำลังบันทึกข้อมูลทำบุญ...',
-        text: 'กำลังอัปโหลดสลิปและบันทึกยอดลงฐานข้อมูล',
+        title: 'กำลังตรวจสอบและบันทึกข้อมูล...',
+        text: 'กำลังตรวจสอบสลิปซ้ำและบันทึกยอดลงฐานข้อมูล',
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading()
       });
@@ -1449,11 +1438,31 @@
         transferTime: document.getElementById('tr_time').value,
         address: '-',
         slipDataUrl: compressedSlipBase64,
+        slipQrHash: currentSlipQrHash,
+        slipImageHash: currentSlipImageHash,
         status: 'APPROVED'
       };
 
       try {
         const res = await apiPost({ action: "saveDonation", payload });
+        if (res.status === "duplicate") {
+          Swal.fire({
+            icon: 'warning',
+            title: 'ไม่สามารถบันทึกสลิปซ้ำได้',
+            text: res.message || 'สลิปโอนเงินนี้ถูกใช้แจ้งทำบุญในระบบไปแล้ว',
+            confirmButtonColor: '#d97706'
+          });
+          return;
+        }
+        if (res.status === "invalid_slip") {
+          Swal.fire({
+            icon: 'error',
+            title: 'ไม่ใช่สลิปโอนเงินที่ถูกต้อง',
+            text: res.message || 'กรุณาแนบเฉพาะรูปสลิปโอนเงินจากแอปธนาคารเท่านั้น',
+            confirmButtonColor: '#dc2626'
+          });
+          return;
+        }
         if (res.status !== "success") throw new Error(res.message || "บันทึกไม่สำเร็จ");
 
         triggerCelebrationConfetti();
@@ -2712,6 +2721,111 @@
         reader.onerror = reject;
         reader.readAsDataURL(file);
       });
+    }
+
+    // สร้างค่าแฮช SHA-256 (Hex) จากข้อความหรือไฟล์สำหรับป้องกันสลิปซ้ำ
+    async function sha256Hex(input) {
+      const data = typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // สแกน Mini-QR Code จากไฟล์รูปสลิป (ลองทั้งภาพเต็ม, ครึ่งล่าง และมุมขวาล่างเพื่อความแม่นยำสูงสุด)
+    function scanSlipQrFromFile(file) {
+      return new Promise((resolve, reject) => {
+        if (typeof jsQR !== 'function') {
+          reject(new Error('ระบบสแกน QR Code ยังโหลดไม่เสร็จ กรุณารีเฟรชหน้าเว็บ'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1500;
+            let w = img.width, h = img.height;
+            if (Math.max(w, h) > maxDim) {
+              const scale = maxDim / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, w, h);
+
+            // พื้นที่สแกน 3 ระดับ: เต็มภาพ -> ครึ่งล่าง -> มุมขวาล่าง (ตำแหน่งปกติของ Mini-QR สลิปธนาคารไทย)
+            const regions = [
+              { x: 0, y: 0, rw: w, rh: h },
+              { x: 0, y: Math.floor(h * 0.45), rw: w, rh: Math.ceil(h * 0.55) },
+              { x: Math.floor(w * 0.45), y: Math.floor(h * 0.45), rw: Math.ceil(w * 0.55), rh: Math.ceil(h * 0.55) }
+            ];
+
+            for (const r of regions) {
+              if (r.rw <= 0 || r.rh <= 0) continue;
+              const imgData = ctx.getImageData(r.x, r.y, r.rw, r.rh);
+              const decoded = jsQR(imgData.data, r.rw, r.rh, { inversionAttempts: "attemptBoth" });
+              if (decoded && decoded.data) {
+                resolve(decoded.data);
+                return;
+              }
+            }
+            resolve(null);
+          };
+          img.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพนี้ได้'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('อ่านไฟล์ไม่สำเร็จ'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ตรวจสอบโครงสร้าง Mini-QR มาตรฐานสลิปธนาคารแห่งประเทศไทย (BOT e-Slip Verification)
+    function validateThaiBankSlipQR(qrText) {
+      const data = String(qrText || '').trim();
+      if (!data || data.length < 35) {
+        return { valid: false, reason: 'QR Code ในรูปภาพนี้ไม่ตรงตามมาตรฐานสลิปโอนเงินของธนาคาร' };
+      }
+      if (/^https?:\/\//i.test(data)) {
+        return { valid: false, reason: 'QR Code ในรูปเป็นลิงก์เว็บไซต์ ไม่ใช่สลิปโอนเงินจากธนาคาร' };
+      }
+      if (data.startsWith('000201')) {
+        return { valid: false, reason: 'รูปนี้เป็น QR Code สำหรับรับโอนเงิน (PromptPay) ไม่ใช่สลิปหลักฐานการโอนเงิน' };
+      }
+
+      // มาตรฐาน BOT e-Slip: มี AID "0006000001" และรหัสประเทศ "5102TH"
+      const hasBotAid = data.includes('0006000001');
+      const hasThaiCountry = data.includes('5102TH');
+      if (!hasBotAid || !hasThaiCountry) {
+        return { valid: false, reason: 'ไม่พบรหัสยืนยันสลิปธนาคารไทยในรูปภาพนี้ กรุณาแนบเฉพาะสลิปโอนเงินจริงจากแอปธนาคาร' };
+      }
+
+      const bankNames = {
+        '002': 'ธนาคารกรุงเทพ',
+        '004': 'ธนาคารกสิกรไทย',
+        '006': 'ธนาคารกรุงไทย',
+        '011': 'ธนาคารทหารไทยธนชาต (ttb)',
+        '014': 'ธนาคารไทยพาณิชย์',
+        '022': 'ธนาคารซีไอเอ็มบี ไทย',
+        '024': 'ธนาคารยูโอบี',
+        '025': 'ธนาคารกรุงศรีอยุธยา',
+        '030': 'ธนาคารออมสิน',
+        '033': 'ธนาคารอาคารสงเคราะห์',
+        '034': 'ธ.ก.ส.',
+        '066': 'ธนาคารอิสลามฯ',
+        '067': 'ธนาคารทิสโก้',
+        '069': 'ธนาคารเกียรตินาคินภัทร',
+        '070': 'ธนาคารไอซีบีซี (ไทย)',
+        '071': 'ธนาคารไทยเครดิต',
+        '073': 'ธนาคารแลนด์ แอนด์ เฮ้าส์'
+      };
+
+      const bankMatch = data.match(/00060000010103(\d{3})/);
+      const bankCode = bankMatch ? bankMatch[1] : '';
+      const bankName = bankNames[bankCode] || 'ธนาคารในประเทศไทย';
+
+      return { valid: true, bankCode, bankName };
     }
 
     function escapeHtml(str) {
