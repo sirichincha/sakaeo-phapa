@@ -1380,22 +1380,31 @@
         await fetchDonations(true);
 
         Swal.fire({
-          icon: 'success',
-          title: '🙏 ขออนุโมทนาบุญเป็นอย่างสูง',
           html: `
-            <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-emerald-50 border border-amber-200 text-center space-y-1 mt-2">
-              <p class="text-xs text-amber-800 font-semibold">บัตรอนุโมทนาบุญดิจิทัล • โรงเรียนสระแก้ว</p>
-              <p class="text-[11px] text-emerald-700 font-bold">เพื่อฟื้นฟูและสร้างโอกาสทางการศึกษา • จากสายน้ำ...สู่สายธารแห่งโอกาส</p>
-              <p class="text-base font-extrabold text-slate-800 pt-1">${escapeHtml(payload.donorName)}</p>
-              <p class="text-xs text-slate-500">${escapeHtml(payload.classGroup)}</p>
-              <p class="text-2xl font-black text-emerald-600 pt-1">${formatTHB(payload.amount)}</p>
+            <div class="text-center">
+              <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-emerald-100 text-emerald-600 mb-1.5">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                </svg>
+              </div>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 leading-tight">
+                🙏 ขออนุโมทนาบุญเป็นอย่างสูง
+              </h3>
             </div>
-            <div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-1.5">
-              <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 text-xl mb-0.5">🖼️</div>
-              <p class="text-base font-extrabold text-slate-800 leading-snug">
-                จัดทำภาพขอบคุณและเผยแพร่<br>ผ่านเพจโรงเรียนสระแก้วหรือไม่?
+
+            <div class="mt-2.5 p-3 rounded-2xl bg-gradient-to-br from-amber-50 to-emerald-50 border border-amber-200 text-center space-y-0.5">
+              <p class="text-[11px] text-amber-800 font-semibold">บัตรอนุโมทนาบุญดิจิทัล • โรงเรียนสระแก้ว</p>
+              <p class="text-[11px] text-emerald-700 font-bold">จากสายน้ำ...สู่สายธารแห่งโอกาส</p>
+              <p class="text-sm sm:text-base font-extrabold text-slate-800 pt-1">${escapeHtml(payload.donorName)}</p>
+              <p class="text-xs text-slate-500">${escapeHtml(payload.classGroup)}</p>
+              <p class="text-2xl font-black text-emerald-600 font-numeric pt-0.5">${formatTHB(payload.amount)}</p>
+            </div>
+
+            <div class="mt-2.5 p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-center space-y-1">
+              <p class="text-sm sm:text-base font-extrabold text-slate-800 leading-snug">
+                🖼️ จัดทำภาพขอบคุณและเผยแพร่<br>ผ่านเพจโรงเรียนสระแก้วหรือไม่?
               </p>
-              <p class="text-xs text-slate-500 leading-relaxed">
+              <p class="text-[11px] sm:text-xs text-slate-500">
                 กดปุ่มสีน้ำเงินด้านล่างเพื่อไปยังหน้าสร้างภาพขอบคุณได้ทันที
               </p>
             </div>`,
@@ -1404,12 +1413,13 @@
           cancelButtonColor: '#94a3b8',
           confirmButtonText: '✨ ต้องการจัดทำภาพขอบคุณ',
           cancelButtonText: 'ไม่ต้องการ (ดูยอดรวม)',
-          reverseButtons: true,
+          reverseButtons: false,
           customClass: {
-            popup: 'rounded-3xl',
-            actions: 'gap-2.5 mt-4 w-full px-2',
-            confirmButton: 'rounded-xl px-5 py-3 text-sm font-bold shadow-md',
-            cancelButton: 'rounded-xl px-5 py-3 text-sm font-bold'
+            popup: 'rounded-3xl !p-4 sm:!p-6 !w-[92vw] sm:!w-auto max-w-md',
+            htmlContainer: '!m-0 !p-0',
+            actions: '!flex !flex-col sm:!flex-row-reverse !gap-2 !mt-3 !w-full !px-0',
+            confirmButton: '!m-0 w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-bold shadow-md',
+            cancelButton: '!m-0 w-full sm:w-auto rounded-xl px-4 py-2.5 text-sm font-bold'
           }
         }).then((result) => {
           document.getElementById('publicTransferForm').reset();
