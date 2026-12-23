@@ -1660,12 +1660,14 @@
     function viewSlipDetails(docId) {
       const item = allDonations.find(d => d.id === docId);
       if (!item) return;
+      const thaiDate = formatThaiDate(item.transferDate);
+      const thaiTime = formatThaiTime(item.transferTime);
       document.getElementById('slip-modal-info').innerHTML = `
         <p><span class="font-bold text-slate-700">ผู้ทำบุญ/ครู:</span> ${escapeHtml(item.donorName)}</p>
         <p><span class="font-bold text-slate-700">สายชั้น/กลุ่ม:</span> ${escapeHtml(item.classGroup || '-')}</p>
         <p><span class="font-bold text-slate-700">จำนวนเงิน:</span> <span class="font-extrabold text-emerald-700">${formatTHB(item.amount)}</span></p>
         <p><span class="font-bold text-slate-700">เบอร์โทรศัพท์:</span> ${escapeHtml(item.phone || '-')}</p>
-        ${item.transferDate && item.transferDate !== '-' ? `<p><span class="font-bold text-slate-700">วัน-เวลาตามสลิป:</span> ${escapeHtml(item.transferDate)} เวลา ${escapeHtml(item.transferTime || '-')} น.</p>` : ''}
+        ${thaiDate !== '-' ? `<p><span class="font-bold text-slate-700">วัน-เวลาตามสลิป:</span> ${escapeHtml(thaiDate)}${thaiTime !== '-' ? ` เวลา ${escapeHtml(thaiTime)} น.` : ''}</p>` : ''}
         <p><span class="font-bold text-slate-700">ที่อยู่/หมายเหตุ:</span> ${escapeHtml(item.address || '-')}</p>`;
 
       const imgContainer = document.getElementById('slip-modal-img-container');
@@ -1827,7 +1829,7 @@
       const rows = allDonations.map(d => [
         d.timestampStr || '', d.type === 'ONLINE_TRANSFER' ? 'โอนเงินออนไลน์' : 'ยอดสายชั้น/ห้องเรียน',
         d.donorName || '', d.classGroup || '', d.amount || 0, d.phone || '',
-        d.transferDate || '', d.transferTime || '', d.address || '',
+        formatThaiDate(d.transferDate), formatThaiTime(d.transferTime), d.address || '',
         d.status === 'PENDING' ? 'รอตรวจสอบ' : 'ยืนยันแล้ว'
       ]);
       const csvContent = '\uFEFF' + [headers, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -1991,6 +1993,64 @@
 
     function formatTHB(num) {
       return Number(num || 0).toLocaleString('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 2 });
+    }
+
+    function formatThaiDate(val) {
+      if (!val || String(val).trim() === '' || String(val).trim() === '-') return '-';
+      const str = String(val).trim();
+      const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      const engMonths = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+
+      // 1. รูปแบบ YYYY-MM-DD (เช่น 2026-12-23)
+      const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        const y = parseInt(isoMatch[1], 10);
+        const m = parseInt(isoMatch[2], 10) - 1;
+        const d = parseInt(isoMatch[3], 10);
+        if (m >= 0 && m <= 11) return `${d} ${thaiMonths[m]} ${y < 2400 ? y + 543 : y}`;
+      }
+
+      // 2. รูปแบบ DD/MM/YYYY (เช่น 23/12/2026)
+      const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (dmyMatch) {
+        const d = parseInt(dmyMatch[1], 10);
+        const m = parseInt(dmyMatch[2], 10) - 1;
+        const y = parseInt(dmyMatch[3], 10);
+        if (m >= 0 && m <= 11) return `${d} ${thaiMonths[m]} ${y < 2400 ? y + 543 : y}`;
+      }
+
+      // 3. รูปแบบ Date String จาก Google Sheets (เช่น Wed Dec 23 2026 00:00:00 GMT+0700 ...)
+      const gsMatch = str.match(/([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{4})/);
+      if (gsMatch && engMonths[gsMatch[1]] !== undefined) {
+        const m = engMonths[gsMatch[1]];
+        const d = parseInt(gsMatch[2], 10);
+        const y = parseInt(gsMatch[3], 10);
+        return `${d} ${thaiMonths[m]} ${y < 2400 ? y + 543 : y}`;
+      }
+
+      // 4. กรณีรูปแบบอื่น ให้ลองแปลงด้วย Date ปกติ
+      const cleaned = str.replace(/\s*\([^)]*\)\s*$/, '');
+      const parsed = new Date(cleaned);
+      if (!isNaN(parsed.getTime())) {
+        return `${parsed.getDate()} ${thaiMonths[parsed.getMonth()]} ${parsed.getFullYear() + 543}`;
+      }
+
+      return str;
+    }
+
+    function formatThaiTime(val) {
+      if (!val || String(val).trim() === '' || String(val).trim() === '-') return '-';
+      const str = String(val).trim();
+
+      // ดึงชั่วโมง:นาที โดยตรง (รองรับทั้ง "11:10" และ "Sat Dec 30 1899 11:10:00 GMT+0642 ...")
+      const timeMatch = str.match(/(\d{1,2}):(\d{2})/);
+      if (timeMatch) {
+        const hh = timeMatch[1].padStart(2, '0');
+        const mm = timeMatch[2].padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      return str;
     }
 
     function animateCurrencyValue(elementId, start, end, duration) {
