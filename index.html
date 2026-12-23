@@ -1264,37 +1264,121 @@
       if (grandTotal !== displayedTotal) {
         if (!isFirstRender && grandTotal > displayedTotal) {
           playAuspiciousChime();
-    // --- 5.4 จัดการฟอร์มแจ้งโอนเงินออนไลน์ (แนบสลิป + ตรวจสอบสลิปซ้ำ) ---
-    async function sha256Hex(data) {
-      const buffer = typeof data === 'string' ? new TextEncoder().encode(data) : data;
-      const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+          triggerCelebrationConfetti();
+        }
+        animateCurrencyValue('grand-total-display', displayedTotal, grandTotal, 1400);
+        const totalBox = document.getElementById('grand-total-display');
+        totalBox.classList.remove('animate-pop');
+        void totalBox.offsetWidth;
+        totalBox.classList.add('animate-pop');
+        displayedTotal = grandTotal;
+      } else if (grandTotal === 0) {
+        document.getElementById('grand-total-display').textContent = formatTHB(0);
+      }
+
+      isFirstRender = false;
+
+      document.getElementById('total-count-display').textContent = approvedList.length.toLocaleString('th-TH');
+      document.getElementById('sub-class-total').textContent = formatTHB(classTotal);
+      document.getElementById('sub-class-count').textContent = `${classCount.toLocaleString('th-TH')} รายการ`;
+      document.getElementById('sub-transfer-total').textContent = formatTHB(transferTotal);
+      document.getElementById('sub-transfer-count').textContent = `${transferCount.toLocaleString('th-TH')} รายการ`;
+      document.getElementById('top-donor-name').textContent = topDonor.name;
+      document.getElementById('top-donor-amount').textContent = topDonor.amount > 0 ? formatTHB(topDonor.amount) : '฿0.00';
+
+      renderRecentMarquee(approvedList.slice(0, 12));
+      renderClassLeaderboard(classSummaryMap, grandTotal);
     }
 
-    function checkClientDuplicateSlip(qrHash, imgHash) {
-      const tokens = [];
-      if (qrHash) tokens.push(`QR:${qrHash}`);
-      if (imgHash) tokens.push(`FILE:${imgHash}`);
-      if (tokens.length === 0) return null;
+    function renderRecentMarquee(recentItems) {
+      const container = document.getElementById('recent-ticker-list');
+      if (!recentItems || recentItems.length === 0) {
+        container.style.animation = 'none';
+        container.innerHTML = `
+          <div class="text-center py-20 text-slate-400 space-y-2">
+            <p class="text-base font-semibold">ยังไม่มีรายการบริจาคในขณะนี้</p>
+            <p class="text-xs">สามารถกดที่ปุ่ม "ร่วมทำบุญออนไลน์" เพื่อเริ่มบันทึกข้อมูลแรก</p>
+          </div>`;
+        return;
+      }
 
-      return allDonations.find(item => {
-        if (!item.slipFingerprint) return false;
-        const existingTokens = String(item.slipFingerprint).split('|').map(t => t.trim());
-        return tokens.some(tok => existingTokens.includes(tok));
-      }) || null;
+      const nowMs = Date.now();
+      const ONE_HOUR_MS = 60 * 60 * 1000;
+      const latestItemId = recentItems[0] ? String(recentItems[0].id) : '';
+      const loopItems = recentItems.length >= 3 ? [...recentItems, ...recentItems] : recentItems;
+      container.style.animation = recentItems.length >= 3 ? 'scrollVertical 35s linear infinite' : 'none';
+
+      container.innerHTML = loopItems.map(item => {
+        const isOnline = item.type === 'ONLINE_TRANSFER';
+        const itemIdStr = String(item.id);
+        const createdMs = Number(item.createdAtMs) || 0;
+        const isFreshNew = newlyArrivedIds.has(itemIdStr) || (createdMs > 0 && (nowMs - createdMs) <= ONE_HOUR_MS);
+        const isTopLatest = itemIdStr === latestItemId;
+
+        const newBadgeHtml = isFreshNew
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-sm whitespace-nowrap shrink-0">
+               <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span> ใหม่
+             </span>`
+          : (isTopLatest
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-600 text-white shadow-sm whitespace-nowrap shrink-0">✨ ล่าสุด</span>`
+              : '');
+
+        const badgeHtml = isOnline
+          ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0">💳 โอนออนไลน์</span>`
+          : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">🏫 ยอดสายชั้น</span>`;
+
+        const cardStyle = isFreshNew
+          ? 'ticker-item-new bg-gradient-to-r from-rose-50/70 via-white to-amber-50/50 border-rose-300 ring-1 ring-rose-200/70'
+          : 'bg-white border-slate-100 hover:border-emerald-300';
+
+        return `
+          <div class="ticker-item-card flex items-center justify-between p-3.5 rounded-2xl shadow-sm border transition ${cardStyle}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative w-10 h-10 rounded-xl ${isOnline ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center font-bold shrink-0">
+                ${isOnline ? '🙏' : '🏫'}
+                ${isFreshNew ? '<span class="absolute -top-1 -right-1 flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border-2 border-white"></span></span>' : ''}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <p class="font-bold text-slate-800 truncate">${escapeHtml(item.donorName)}</p>
+                  ${newBadgeHtml}
+                  ${badgeHtml}
+                </div>
+                <p class="text-xs text-slate-500 truncate">${escapeHtml(item.classGroup || '-')} • ${escapeHtml(item.timestampStr || '')}</p>
+              </div>
+            </div>
+            <div class="shrink-0 pl-3 text-right">
+              <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-sm font-numeric border border-emerald-200 whitespace-nowrap">
+                + ${formatTHB(item.amount)}
+              </span>
+            </div>
+          </div>`;
+      }).join('');
     }
 
-    function scanQrAndCompressSlip(file, maxWidth, quality) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            // 1. สแกนหา QR Code บนสลิปที่ความละเอียดเหมาะสม (สูงสุด 1200px)
-            let qrData = "";
-            if (typeof jsQR === 'function') {
-              const scanCanvas = document.createElement('canvas');
-              let sw = img.width, sh = img.height;
+    function renderClassLeaderboard(summaryMap, grandTotal) {
+      const container = document.getElementById('class-ranking-list');
+      const entries = Object.entries(summaryMap).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">ยังไม่มีข้อมูลสรุปตามระดับชั้น</div>`;
+        return;
+      }
+      container.innerHTML = entries.map(([groupName, sumAmount], idx) => {
+        const percent = grandTotal > 0 ? Math.min(100, Math.round((sumAmount / grandTotal) * 100)) : 0;
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50/90 border border-slate-200/70 space-y-1.5 hover:border-amber-300 transition">
+            <div class="flex justify-between items-center text-sm">
+              <span class="font-bold text-slate-800 truncate"><span class="mr-1">${medal}</span> ${escapeHtml(groupName)}</span>
+              <span class="font-extrabold text-emerald-700 font-numeric">${formatTHB(sumAmount)}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 rounded-full transition-all duration-500" style="width: ${percent}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
     // --- 5.4 จัดการฟอร์มแจ้งโอนเงินออนไลน์ (แนบสลิป + ตรวจสอบสลิปจริงและป้องกันสลิปซ้ำ) ---
     document.getElementById('slip-upload').addEventListener('change', async function(e) {
       const file = e.target.files[0];
