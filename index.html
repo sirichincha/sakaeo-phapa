@@ -2922,7 +2922,15 @@
           message: 'ท่านอาจเผลอแนบรูป QR Code รับเงินของโรงเรียนหรือพร้อมเพย์<br>กรุณาแนบ<b>สลิปหลักฐานหลังโอนเงินสำเร็จ</b>แทนครับ'
         };
       }
-      const isBotMiniQr = raw.includes('0006000001') && raw.includes('5102TH') && raw.length >= 35;
+      if (/^https?:\/\//i.test(raw)) {
+        return {
+          valid: false,
+          title: 'รูปภาพนี้ไม่ใช่สลิปโอนเงินธนาคาร!',
+          message: 'QR Code ในรูปภาพเป็นลิงก์เว็บไซต์ ไม่ใช่สลิปโอนเงิน<br>กรุณาแนบเฉพาะ<b>สลิปโอนเงินจริงจากแอปธนาคาร</b>เท่านั้น'
+        };
+      }
+      // รองรับทั้ง Mini-QR โอนเงินทั่วไป และ Mini-QR e-Donation มาตรฐานธนาคารไทย (BOT)
+      const isBotMiniQr = raw.includes('0006000001') && raw.length >= 30;
       if (!isBotMiniQr) {
         return {
           valid: false,
@@ -2964,23 +2972,59 @@
           const img = new Image();
           img.onload = () => {
             try {
-              const tryDecode = (maxDim) => {
-                let w = img.width, h = img.height;
-                if (Math.max(w, h) > maxDim) {
-                  const scale = maxDim / Math.max(w, h);
-                  w = Math.round(w * scale);
-                  h = Math.round(h * scale);
+              const decodeRegion = (sx, sy, sw, sh, targetMaxW, enhanceContrast) => {
+                if (sw <= 20 || sh <= 20) return '';
+                let dw = sw, dh = sh;
+                if (targetMaxW && dw > targetMaxW) {
+                  const scale = targetMaxW / dw;
+                  dw = Math.round(dw * scale);
+                  dh = Math.round(dh * scale);
                 }
                 const canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
+                canvas.width = dw;
+                canvas.height = dh;
                 const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, w, h);
-                const imgData = ctx.getImageData(0, 0, w, h);
-                const code = jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+                ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+                const imgData = ctx.getImageData(0, 0, dw, dh);
+                if (enhanceContrast) {
+                  const d = imgData.data;
+                  for (let i = 0; i < d.length; i += 4) {
+                    const g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                    const v = g > 145 ? 255 : 0;
+                    d[i] = d[i + 1] = d[i + 2] = v;
+                  }
+                }
+                const code = jsQR(imgData.data, dw, dh, { inversionAttempts: 'attemptBoth' });
                 return code && code.data ? code.data : '';
               };
-              resolve(tryDecode(1200) || tryDecode(800) || '');
+
+              const W = img.width;
+              const H = img.height;
+
+              // 1. สแกนเฉพาะโซนมุมที่สลิปธนาคารไทยวาง Mini-QR ที่ความละเอียดจริง (แก้ปัญหาสลิปแนวตั้งยาวมาก)
+              const regions = [
+                // มุมขวาบน (เช่น กรุงไทย e-Donation)
+                [Math.floor(W * 0.45), 0, Math.ceil(W * 0.55), Math.min(H, Math.ceil(W * 0.95))],
+                // มุมขวาล่าง (เช่น กสิกร, SCB, กรุงเทพ, กรุงไทยทั่วไป, ออมสิน)
+                [Math.floor(W * 0.40), Math.max(0, H - Math.ceil(W * 1.1)), Math.ceil(W * 0.60), Math.min(H, Math.ceil(W * 1.1))],
+                // โซนล่างทั้งหมด
+                [0, Math.max(0, H - Math.ceil(W * 1.2)), W, Math.min(H, Math.ceil(W * 1.2))],
+                // โซนกลางถึงล่าง (กรณีสลิปยาวมีข้อความหมายเหตุด้านล่างเยอะ)
+                [0, Math.floor(H * 0.35), W, Math.ceil(H * 0.45)]
+              ];
+
+              for (const [sx, sy, sw, sh] of regions) {
+                const found = decodeRegion(sx, sy, sw, sh, 1000, false) || decodeRegion(sx, sy, sw, sh, 1000, true);
+                if (found) { resolve(found); return; }
+              }
+
+              // 2. Fallback: สแกนเต็มภาพโดยคุมความกว้าง (ไม่บีบความกว้างจนเล็กเกินไป)
+              const fullFound =
+                decodeRegion(0, 0, W, H, 1200, false) ||
+                decodeRegion(0, 0, W, H, 900, false) ||
+                decodeRegion(0, 0, W, H, 1200, true);
+
+              resolve(fullFound || '');
             } catch (e) { resolve(''); }
           };
           img.onerror = () => resolve('');
@@ -2992,10 +3036,21 @@
     }
 
     function renderSlipForOcr(img, invertColors) {
-      const maxDim = 1200;
+      // ยึดความกว้างเป็นหลักเพื่อให้สลิปแนวตั้งยาวๆ ยังคงตัวหนังสือคมชัด
       let w = img.width, h = img.height;
-      if (Math.max(w, h) > maxDim) {
-        const scale = maxDim / Math.max(w, h);
+      const targetWidth = 1050;
+      if (w > targetWidth) {
+        const scale = targetWidth / w;
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      } else if (w < 700) {
+        const scale = 850 / w;
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      // จำกัดความสูงสูงสุดเพื่อป้องกันหน่วยความจำเต็มบนมือถือ
+      if (h > 3600) {
+        const scale = 3600 / h;
         w = Math.round(w * scale);
         h = Math.round(h * scale);
       }
@@ -3009,7 +3064,7 @@
       for (let i = 0; i < data.length; i += 4) {
         let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
         if (invertColors) gray = 255 - gray;
-        gray = Math.min(255, Math.max(0, (gray - 128) * 1.45 + 128));
+        gray = Math.min(255, Math.max(0, (gray - 128) * 1.3 + 128));
         data[i] = data[i + 1] = data[i + 2] = gray;
       }
       ctx.putImageData(imageData, 0, 0);
@@ -3038,8 +3093,10 @@
       if (!ocrText) return { valid: false, matchedLabel: '' };
       const raw = String(ocrText);
       const compactNoSpace = raw.replace(/\s+/g, '');
+      const digitsOnly = raw.replace(/[^0-9]/g, '');
       const digitsAndX = raw.replace(/[^0-9xX*]/g, '').toLowerCase();
 
+      // 1. ตรวจสอบเลขบัญชีผ้าป่าโดยตรง (236-3-20136-1)
       const accPatterns = [
         /236[\s\-]*3[\s\-]*20136[\s\-]*1/,
         /20136[\s\-]*1/,
@@ -3051,6 +3108,17 @@
         return { valid: true, matchedLabel: 'เลขบัญชี 236-3-20136-1' };
       }
 
+      // 2. ตรวจสอบรหัส e-Donation และรหัสหน่วยรับบริจาค โรงเรียนสระแก้ว
+      if (
+        digitsOnly.includes('010753700088295') ||
+        digitsOnly.includes('753700088295') ||
+        digitsOnly.includes('0994002420142') ||
+        digitsOnly.includes('994002420142')
+      ) {
+        return { valid: true, matchedLabel: 'e-Donation โรงเรียนสระแก้ว' };
+      }
+
+      // 3. ตรวจสอบชื่อบัญชีภาษาไทย
       const thaiPatterns = [
         /โรงเรียนสระแก้ว/,
         /รร\.?สระแก้ว/,
@@ -3065,9 +3133,10 @@
         return { valid: true, matchedLabel: 'ชื่อบัญชีโรงเรียนสระแก้ว' };
       }
 
+      // 4. ตรวจสอบชื่อบัญชีภาษาอังกฤษ (เช่น TUNGNGERN E-DONATION (SAKAEO SCHOOL))
       const lowerText = raw.toLowerCase();
-      if (/sa\s*kae[ow]|sakae[ow]|phapa/.test(lowerText)) {
-        return { valid: true, matchedLabel: 'ชื่อบัญชี Sakaeo' };
+      if (/sa\s*kae[ow0d]|5akae[ow0d]|sakae[ow0d]|phapa/.test(lowerText)) {
+        return { valid: true, matchedLabel: 'SAKAEO SCHOOL (e-Donation)' };
       }
 
       return { valid: false, matchedLabel: '' };
