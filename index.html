@@ -3080,8 +3080,21 @@
       return canvas;
     }
 
+    // ปรับแก้ความเพี้ยนของตัวเลขที่ OCR อ่านได้ (เช่น ช่องว่างคั่นลูกน้ำ/จุด, อ่าน "," เป็น ".", เลขไทย)
+    function normalizeOcrNumericLine(line) {
+      let s = String(line || '');
+      const thaiDigits = '๐๑๒๓๔๕๖๗๘๙';
+      s = s.replace(/[๐-๙]/g, ch => String(thaiDigits.indexOf(ch)));
+      s = s.replace(/(\d)\s*([,.])\s*(\d)/g, '$1$2$3');
+      s = s.replace(/(\d{1,3}(?:\.\d{3})+)\.(\d{2})(?!\d)/g, (_, intPart, decPart) => `${intPart.replace(/\./g, ',')}.${decPart}`);
+      s = s.replace(/(\d{1,3}(?:,\d{3})+|\d{1,7}),(\d{2})(?!\d)/g, '$1.$2');
+      s = s.replace(/(\d{1,3})\s(\d{3})\.(\d{2})(?!\d)/g, '$1,$2.$3');
+      s = s.replace(/(\d[,\d]*)\.([0-9Oo]{2})(?!\d)/g, (_, p1, p2) => `${p1}.${p2.replace(/[Oo]/g, '0')}`);
+      return s;
+    }
+
     // แกะยอดเงินจากข้อความ OCR พร้อมคัดกรองบรรทัดวัน-เวลาและค่าธรรมเนียมออก
-    // (แก้ปัญหาสลิป K+ อ่านวันที่ "24 ธ.ค. 69 07:08 น." เพี้ยนเป็น 2,450.69 แทน 299.00 บาท)
+    // (แก้ปัญหาสลิป K+ อ่านวันที่เพี้ยน และรองรับสลิปกรุงไทยยอดหลักพัน เช่น 1,000.00 บาท)
     function parseAmountsFromOcrText(text) {
       if (!text) return [];
       const lines = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -3102,7 +3115,7 @@
         // ข้ามบรรทัดค่าธรรมเนียมและบรรทัดวัน-เวลา
         if (isFeeLine || isDateLine || hasTimePattern) return;
 
-        const cleaned = line.replace(/([0-9]),([0-9]{3})/g, '$1,$2');
+        const cleaned = normalizeOcrNumericLine(line);
         let match;
         amountRegex.lastIndex = 0;
         while ((match = amountRegex.exec(cleaned)) !== null) {
@@ -3114,7 +3127,7 @@
           let score = 10;
           if (currencyRegex.test(line)) score += 60;
           if (amountKeywordRegex.test(line) || amountKeywordRegex.test(prevLine)) score += 45;
-          if (/^[\s฿]*\d/.test(line) && currencyRegex.test(line)) score += 15;
+          if (/^[\s฿]*\d/.test(cleaned) && currencyRegex.test(line)) score += 15;
 
           const prevScore = scored.get(rounded) || -999;
           if (score > prevScore) scored.set(rounded, score);
@@ -3197,6 +3210,17 @@
               let amounts = parseAmountsFromOcrText(text1);
               let destinationCheck = validateDestinationAccount(text1);
 
+              // หากโหมด tha+eng อ่านตัวเลขยอดเงินไม่ติด ให้ลองสแกนด้วยโหมด eng ล้วน (อ่านตัวเลขและลูกน้ำแม่นยำกว่ามาก)
+              if (amounts.length === 0) {
+                const resEng = await Tesseract.recognize(normalCanvas, 'eng');
+                const textEng = resEng?.data?.text || '';
+                amounts = parseAmountsFromOcrText(textEng);
+                if (!destinationCheck.valid) {
+                  destinationCheck = validateDestinationAccount(textEng);
+                }
+              }
+
+              // กรณีสลิปโหมดมืด (Dark Mode) ให้กลับสีภาพแล้วสแกนซ้ำ
               if (amounts.length === 0 || !destinationCheck.valid) {
                 const invCanvas = renderSlipForOcr(img, true);
                 const res2 = await Tesseract.recognize(invCanvas, 'tha+eng');
@@ -3206,6 +3230,10 @@
                 }
                 if (!destinationCheck.valid) {
                   destinationCheck = validateDestinationAccount(text2);
+                }
+                if (amounts.length === 0) {
+                  const resInvEng = await Tesseract.recognize(invCanvas, 'eng');
+                  amounts = parseAmountsFromOcrText(resInvEng?.data?.text || '');
                 }
               }
 
