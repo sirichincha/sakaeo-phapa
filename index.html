@@ -11,20 +11,20 @@
   <!-- Google Fonts: Prompt & Sarabun -->
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800;900&family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Lucide Icons (ใช้ jsDelivr เพื่อความเสถียร) -->
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
 
   <!-- SweetAlert2 -->
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <!-- Canvas Confetti -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
   <!-- jsQR สำหรับสแกน Mini-QR Code บนสลิปธนาคารเพื่อตรวจสอบสลิปจริงและป้องกันสลิปซ้ำ -->
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
   <!-- Tesseract.js สำหรับอ่านบัญชีปลายทางและตัวเลขยอดเงินจากภาพสลิป -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <!-- ===================================================================== -->
   <!-- ส่วนที่ 1: การตั้งค่า Tailwind และสไตล์/ธีมสีของหน้าเว็บ (CSS)              -->
@@ -1161,6 +1161,15 @@
     let detectedDestMatch = "";
     let isSlipScanning = false;
 
+    // ป้องกัน Error หาก Lucide Icons ยังโหลดไม่เสร็จ (ไม่ให้ปุ่มและข้อมูลหยุดทำงาน)
+    function safeCreateIcons() {
+      try {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      } catch (e) {}
+    }
+
     // --- 5.1 ฟังก์ชันกลางสำหรับเรียกใช้งาน API (GET / POST) ---
     async function apiGet(action) {
       const url = `${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`;
@@ -1852,7 +1861,7 @@
       const iconSize = inputId === 'admin-gate-password' ? 'w-5 h-5' : 'w-4 h-4';
       btnEl.innerHTML = `<i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="${iconSize}"></i>`;
       btnEl.title = isHidden ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     async function unlockAdminFromInput(inputId) {
@@ -1968,7 +1977,7 @@
         if (mobDrawerLogoutBtn) { mobDrawerLogoutBtn.classList.add('hidden'); mobDrawerLogoutBtn.classList.remove('flex'); }
       }
       updateRoomReportExportVisibility();
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function updateRoomReportExportVisibility() {
@@ -2001,7 +2010,7 @@
       const modal = document.getElementById('staff-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function closeStaffModal() {
@@ -2170,7 +2179,7 @@
       }).join('');
 
       updateBulkDeleteUI();
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function changeAdminPage(delta) {
@@ -2436,7 +2445,7 @@
       modal.classList.add('flex');
       updateRoomReportExportVisibility();
       renderRoomReportTable();
-      lucide.createIcons();
+      safeCreateIcons();
     }
 
     function closeRoomReportModal() {
@@ -3071,22 +3080,51 @@
       return canvas;
     }
 
+    // แกะยอดเงินจากข้อความ OCR พร้อมคัดกรองบรรทัดวัน-เวลาและค่าธรรมเนียมออก
+    // (แก้ปัญหาสลิป K+ อ่านวันที่ "24 ธ.ค. 69 07:08 น." เพี้ยนเป็น 2,450.69 แทน 299.00 บาท)
     function parseAmountsFromOcrText(text) {
       if (!text) return [];
-      const found = new Set();
-      const cleaned = text.replace(/([0-9]),([0-9]{3})/g, '$1,$2');
-      const regex = /(?:\b|[^\d.,])(\d{1,3}(?:,\d{3})+|\d{1,7})\.(\d{2})(?!\d)/g;
-      let match;
-      while ((match = regex.exec(cleaned)) !== null) {
-        const numStr = `${match[1].replace(/,/g, '')}.${match[2]}`;
-        const val = parseFloat(numStr);
-        if (!isNaN(val) && val > 0 && val <= 100000000) {
-          found.add(Number(val.toFixed(2)));
+      const lines = String(text).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const scored = new Map();
+
+      const amountRegex = /(?:\b|[^\d.,])(\d{1,3}(?:,\d{3})+|\d{1,7})\.(\d{2})(?!\d)/g;
+      const dateMonthRegex = /(ม\.?ค\.?|ก\.?พ\.?|มี\.?ค\.?|เม\.?ย\.?|พ\.?ค\.?|มิ\.?ย\.?|ก\.?ค\.?|ส\.?ค\.?|ก\.?ย\.?|ต\.?ค\.?|พ\.?ย\.?|ธ\.?ค\.?|วันที่|เวลา|น\.)/;
+      const feeRegex = /(ค่าธรรมเนียม|fee)/i;
+      const amountKeywordRegex = /(จำนวน|ยอดเงิน|amount|total)/i;
+      const currencyRegex = /(บาท|thb|฿)/i;
+
+      lines.forEach((line, idx) => {
+        const prevLine = idx > 0 ? lines[idx - 1] : '';
+        const isFeeLine = feeRegex.test(line);
+        const isDateLine = dateMonthRegex.test(line) && !currencyRegex.test(line) && !amountKeywordRegex.test(line);
+        const hasTimePattern = /\b\d{1,2}:\d{2}\b/.test(line) && !currencyRegex.test(line);
+
+        // ข้ามบรรทัดค่าธรรมเนียมและบรรทัดวัน-เวลา
+        if (isFeeLine || isDateLine || hasTimePattern) return;
+
+        const cleaned = line.replace(/([0-9]),([0-9]{3})/g, '$1,$2');
+        let match;
+        amountRegex.lastIndex = 0;
+        while ((match = amountRegex.exec(cleaned)) !== null) {
+          const numStr = `${match[1].replace(/,/g, '')}.${match[2]}`;
+          const val = parseFloat(numStr);
+          if (isNaN(val) || val <= 0 || val > 100000000) continue;
+
+          const rounded = Number(val.toFixed(2));
+          let score = 10;
+          if (currencyRegex.test(line)) score += 60;
+          if (amountKeywordRegex.test(line) || amountKeywordRegex.test(prevLine)) score += 45;
+          if (/^[\s฿]*\d/.test(line) && currencyRegex.test(line)) score += 15;
+
+          const prevScore = scored.get(rounded) || -999;
+          if (score > prevScore) scored.set(rounded, score);
         }
-      }
-      const amounts = Array.from(found);
-      amounts.sort((a, b) => b - a);
-      return amounts;
+      });
+
+      // เรียงลำดับจากคะแนนความน่าจะเป็นสูงสุดก่อน แล้วค่อยเรียงจากจำนวนเงินมากไปน้อย
+      return Array.from(scored.entries())
+        .sort((a, b) => b[1] - a[1] || b[0] - a[0])
+        .map(entry => entry[0]);
     }
 
     function validateDestinationAccount(ocrText) {
@@ -3188,9 +3226,9 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
-    // เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จ
-    window.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+    // เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จ (รองรับทั้งโหลดปกติและโหมด Preview)
+    function initApp() {
+      safeCreateIcons();
       setDefaultTransferDateTime();
       restoreAuthSession();
       fetchDonations(false);
@@ -3200,7 +3238,14 @@
         window.addEventListener(evt, touchUserActivity, { passive: true });
       });
       setInterval(checkIdleTimeout, 30000);
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', safeCreateIcons);
   </script>
 </body>
 </html>
