@@ -23,7 +23,7 @@
   <!-- jsQR สำหรับสแกน Mini-QR Code บนสลิปธนาคารเพื่อตรวจสอบสลิปจริงและป้องกันสลิปซ้ำ -->
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
-  <!-- Tesseract.js สำหรับอ่านตัวเลขยอดเงินจากภาพสลิปเพื่อตรวจสอบให้ตรงกับยอดที่กรอก -->
+  <!-- Tesseract.js สำหรับอ่านบัญชีปลายทางและตัวเลขยอดเงินจากภาพสลิป -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <!-- ===================================================================== -->
@@ -57,7 +57,7 @@
       font-family: 'Prompt', 'Sarabun', sans-serif;
     }
 
-    /* 🌙 ธีม Midnight LED Dark (สำหรับขึ้นจอโปรเจคเตอร์/งานกลางคืน) */
+    /* 🌙 ธีม Midnight LED Dark */
     body.theme-midnight {
       background: radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.22), transparent 45%),
                   radial-gradient(circle at 85% 25%, rgba(245, 158, 11, 0.20), transparent 45%),
@@ -322,7 +322,7 @@
     <!-- ==================== VIEW 1: LIVE DASHBOARD ==================== -->
     <section id="view-dashboard" class="space-y-5">
 
-      <!-- Top Status & Controls (ปรับให้กระชับ ไม่แย่งความสนใจจากปุ่มทำบุญ) -->
+      <!-- Top Status & Controls -->
       <div class="glass-card flex items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-sm">
         <div class="flex items-center gap-2 min-w-0">
           <span class="flex h-2.5 w-2.5 relative shrink-0">
@@ -333,7 +333,6 @@
           <span id="last-updated-time" class="text-xs text-slate-500 truncate">กำลังเชื่อมต่อ...</span>
         </div>
 
-        <!-- ปุ่มเครื่องมือเสริมแบบกะทัดรัด (แสดงไอคอนบนมือถือ เพื่อไม่ให้รกหน้าจอ) -->
         <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="fetchDonations(false)" class="inline-flex items-center gap-1 p-2 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 transition" title="รีเฟรชข้อมูลทันที">
             <i data-lucide="refresh-cw" class="w-4 h-4 sm:w-3.5 sm:h-3.5"></i>
@@ -406,7 +405,7 @@
           </div>
         </div>
 
-        <!-- 🌟 ปุ่มหลัก Call-to-Action: ร่วมทำบุญออนไลน์ (เด่นชัด เข้ามาเห็นทันที) -->
+        <!-- 🌟 ปุ่มหลัก Call-to-Action: ร่วมทำบุญออนไลน์ -->
         <div class="hide-on-tv relative z-10 mb-6 flex flex-col items-center">
           <button onclick="switchTab('transfer')" class="group relative w-full sm:w-auto sm:min-w-[360px] overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 p-4 md:px-10 md:py-4 text-white shadow-[0_12px_30px_-6px_rgba(245,158,11,0.65)] ring-4 ring-amber-200/80 hover:ring-amber-300 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
             <div class="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/35 to-transparent animate-shine pointer-events-none"></div>
@@ -630,7 +629,7 @@
                   <i data-lucide="image-plus" class="w-6 h-6"></i>
                 </div>
                 <div class="text-sm font-semibold text-amber-700">คลิกเพื่อเลือกรูปสลิปโอนเงิน</div>
-                <p class="text-xs text-slate-500" id="slip-file-label">รองรับไฟล์ภาพ JPG, PNG (ระบบย่อขนาดภาพอัตโนมัติ)</p>
+                <p class="text-xs text-slate-500" id="slip-file-label">รองรับไฟล์ภาพ JPG, PNG (ระบบตรวจสอบสลิปจริง บัญชีปลายทาง และยอดเงินอัตโนมัติ)</p>
               </div>
               <input id="slip-upload" type="file" accept="image/*" class="sr-only" required>
             </label>
@@ -891,7 +890,7 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- ส่วนที่ 4: หน้าต่าง Modal (แก้ไขข้อมูล, ดูสลิป, จัดการสิทธิ์เจ้าหน้าที่)   -->
+  <!-- ส่วนที่ 4: หน้าต่าง Modal (แก้ไขข้อมูล, ดูสลิป, เจ้าหน้าที่, รายงานรายห้อง) -->
   <!-- ===================================================================== -->
 
   <!-- Modal 1: Edit Donation -->
@@ -1148,7 +1147,7 @@
 
     let isAdminUnlocked = false;
     let activeStaffUser = null;
-    let activeAuthPassword = ""; // เก็บในหน่วยความจำเพื่อยืนยันตัวตนเวลาส่ง POST
+    let activeAuthPassword = "";
     let lastActivitySaveMs = 0;
     let currentAdminPage = 1;
     const itemsPerPage = 10;
@@ -1158,15 +1157,15 @@
     let currentSlipImageHash = "";
     let currentSlipBankName = "";
     let detectedSlipAmounts = [];
+    let isDestinationVerified = false;
+    let detectedDestMatch = "";
     let isSlipScanning = false;
 
     // --- 5.1 ฟังก์ชันกลางสำหรับเรียกใช้งาน API (GET / POST) ---
     async function apiGet(action) {
-      const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
-        method: "GET",
-        redirect: "follow"
-      });
-      if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+      const url = `${API_URL}?action=${encodeURIComponent(action)}&_t=${Date.now()}`;
+      const res = await fetch(url, { method: "GET", redirect: "follow" });
+      if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
       return await res.json();
     }
 
@@ -1174,53 +1173,51 @@
       const res = await fetch(API_URL, {
         method: "POST",
         redirect: "follow",
-        // ใช้ text/plain เพื่อเลี่ยง CORS Preflight (OPTIONS) ของ Google Apps Script
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(bodyObj)
       });
-      if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
       return await res.json();
     }
 
     // --- 5.2 โหลดข้อมูลจาก Google Sheets ผ่าน API ---
-    async function fetchDonations(isSilent = false) {
-      const statusEl = document.getElementById('last-updated-time');
-      if (!isSilent && statusEl) {
-        statusEl.textContent = "กำลังซิงค์ข้อมูล...";
-      }
+    async function fetchDonations(isSilent = true) {
       try {
+        if (!isSilent) {
+          const el = document.getElementById('last-updated-time');
+          if (el) el.textContent = "กำลังดึงข้อมูลล่าสุด...";
+        }
         const res = await apiGet("getHistory");
         if (res.status === "success" && Array.isArray(res.data)) {
-          const incomingList = res.data.map(item => ({
-            ...item,
-            id: String(item.id)
-          }));
-
-          // ตรวจจับรายการที่เพิ่งเข้ามาใหม่แบบเรียลไทม์หลังจากเปิดหน้าเว็บแล้ว
+          const incomingIds = new Set(res.data.map(d => String(d.id)));
           if (knownDonationIds.size > 0) {
-            incomingList.forEach(item => {
-              if (!knownDonationIds.has(item.id)) {
-                newlyArrivedIds.add(item.id);
+            res.data.forEach(d => {
+              const sid = String(d.id);
+              if (!knownDonationIds.has(sid)) {
+                newlyArrivedIds.add(sid);
               }
             });
           }
-          incomingList.forEach(item => knownDonationIds.add(item.id));
+          knownDonationIds = incomingIds;
 
-          allDonations = incomingList;
+          allDonations = res.data;
           renderDashboard();
           if (isAdminUnlocked) renderAdminTable();
+          const reportModal = document.getElementById('room-report-modal');
+          if (reportModal && !reportModal.classList.contains('hidden')) {
+            renderRoomReportTable();
+          }
           updateTimestampLabel();
-        } else {
-          throw new Error(res.message || "โหลดข้อมูลไม่สำเร็จ");
         }
       } catch (err) {
         console.error("Fetch Error:", err);
-        if (statusEl) statusEl.textContent = "การเชื่อมต่อขัดข้อง กำลังลองใหม่...";
+        const el = document.getElementById('last-updated-time');
+        if (el) el.textContent = "เชื่อมต่อ API ไม่สำเร็จ (กำลังลองใหม่...)";
       }
     }
 
     async function fetchStaffList() {
-      if (!activeAuthPassword || !activeStaffUser || activeStaffUser.role !== "SUPER_ADMIN") return;
+      if (!isAdminUnlocked || !activeStaffUser || activeStaffUser.role !== "SUPER_ADMIN") return;
       try {
         const res = await apiPost({ action: "getStaffList", authPassword: activeAuthPassword });
         if (res.status === "success" && Array.isArray(res.data)) {
@@ -1229,7 +1226,7 @@
           renderStaffListTable();
         }
       } catch (err) {
-        console.error("Staff fetch error:", err);
+        console.error("Fetch Staff Error:", err);
       }
     }
 
@@ -1239,13 +1236,15 @@
       if (el) el.textContent = `อัปเดตล่าสุด: ${nowStr} น.`;
     }
 
-    // --- 5.3 แสดงผลหน้า Dashboard หลัก ---
+    // --- 5.3 คำนวณและแสดงผลหน้า Dashboard หลัก ---
     function renderDashboard() {
       const approvedList = allDonations.filter(d => d.status !== 'PENDING');
 
       let grandTotal = 0;
-      let classTotal = 0, classCount = 0;
-      let transferTotal = 0, transferCount = 0;
+      let classTotal = 0;
+      let classCount = 0;
+      let transferTotal = 0;
+      let transferCount = 0;
       let topDonor = { name: '-', amount: 0 };
       const classSummaryMap = {};
 
@@ -1291,6 +1290,7 @@
       document.getElementById('sub-class-count').textContent = `${classCount.toLocaleString('th-TH')} รายการ`;
       document.getElementById('sub-transfer-total').textContent = formatTHB(transferTotal);
       document.getElementById('sub-transfer-count').textContent = `${transferCount.toLocaleString('th-TH')} รายการ`;
+
       document.getElementById('top-donor-name').textContent = topDonor.name;
       document.getElementById('top-donor-amount').textContent = topDonor.amount > 0 ? formatTHB(topDonor.amount) : '฿0.00';
 
@@ -1302,53 +1302,55 @@
       const container = document.getElementById('recent-ticker-list');
       if (!recentItems || recentItems.length === 0) {
         container.style.animation = 'none';
-        container.innerHTML = `
-          <div class="text-center py-20 text-slate-400 space-y-2">
-            <p class="text-base font-semibold">ยังไม่มีรายการบริจาคในขณะนี้</p>
-            <p class="text-xs">สามารถกดที่ปุ่ม "ร่วมทำบุญออนไลน์" เพื่อเริ่มบันทึกข้อมูลแรก</p>
-          </div>`;
+        container.innerHTML = `<div class="text-center py-20 text-slate-400">ยังไม่มีรายการบริจาคในขณะนี้</div>`;
         return;
       }
 
       const nowMs = Date.now();
-      const ONE_HOUR_MS = 60 * 60 * 1000;
-      const latestItemId = recentItems[0] ? String(recentItems[0].id) : '';
+      const NEW_THRESHOLD_MS = 60 * 60 * 1000; // รายการภายใน 1 ชั่วโมงล่าสุดถือว่า "ใหม่"
+      const latestItemId = String(recentItems[0].id);
+
       const loopItems = recentItems.length >= 3 ? [...recentItems, ...recentItems] : recentItems;
       container.style.animation = recentItems.length >= 3 ? 'scrollVertical 35s linear infinite' : 'none';
 
       container.innerHTML = loopItems.map(item => {
+        const sid = String(item.id);
         const isOnline = item.type === 'ONLINE_TRANSFER';
-        const itemIdStr = String(item.id);
         const createdMs = Number(item.createdAtMs) || 0;
-        const isFreshNew = newlyArrivedIds.has(itemIdStr) || (createdMs > 0 && (nowMs - createdMs) <= ONE_HOUR_MS);
-        const isTopLatest = itemIdStr === latestItemId;
+        const isRecentWithinWindow = createdMs > 0 && (nowMs - createdMs) <= NEW_THRESHOLD_MS;
+        const isFreshNew = newlyArrivedIds.has(sid) || isRecentWithinWindow;
+        const isLatest = sid === latestItemId;
 
         const newBadgeHtml = isFreshNew
           ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-sm whitespace-nowrap shrink-0">
-               <span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span> ใหม่
+               <span class="relative flex h-1.5 w-1.5">
+                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-90"></span>
+                 <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-white"></span>
+               </span>
+               ใหม่
              </span>`
-          : (isTopLatest
-              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-600 text-white shadow-sm whitespace-nowrap shrink-0">✨ ล่าสุด</span>`
-              : '');
+          : (isLatest
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500 text-white shadow-sm whitespace-nowrap shrink-0">✨ ล่าสุด</span>`
+            : '');
 
         const badgeHtml = isOnline
           ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap shrink-0">💳 โอนออนไลน์</span>`
           : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">🏫 ยอดสายชั้น</span>`;
 
-        const cardStyle = isFreshNew
-          ? 'ticker-item-new bg-gradient-to-r from-rose-50/70 via-white to-amber-50/50 border-rose-300 ring-1 ring-rose-200/70'
-          : 'bg-white border-slate-100 hover:border-emerald-300';
+        const cardHighlightClass = isFreshNew
+          ? 'ticker-item-new border-rose-300 bg-gradient-to-r from-rose-50/60 via-white to-amber-50/40 ring-1 ring-rose-200/70'
+          : 'border-slate-100 bg-white';
 
         return `
-          <div class="ticker-item-card flex items-center justify-between p-3.5 rounded-2xl shadow-sm border transition ${cardStyle}">
+          <div class="ticker-item-card flex items-center justify-between p-3.5 rounded-2xl shadow-sm border ${cardHighlightClass} hover:border-emerald-300 transition">
             <div class="flex items-center gap-3 min-w-0">
               <div class="relative w-10 h-10 rounded-xl ${isOnline ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center font-bold shrink-0">
                 ${isOnline ? '🙏' : '🏫'}
                 ${isFreshNew ? '<span class="absolute -top-1 -right-1 flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500 border-2 border-white"></span></span>' : ''}
               </div>
               <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <p class="font-bold text-slate-800 truncate">${escapeHtml(item.donorName)}</p>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <p class="font-bold text-slate-800 truncate max-w-[180px] sm:max-w-[260px]">${escapeHtml(item.donorName)}</p>
                   ${newBadgeHtml}
                   ${badgeHtml}
                 </div>
@@ -1356,21 +1358,24 @@
               </div>
             </div>
             <div class="shrink-0 pl-3 text-right">
-              <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-extrabold text-sm font-numeric border border-emerald-200 whitespace-nowrap">
+              <span class="inline-block px-3 py-1 rounded-full ${isFreshNew ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'} font-extrabold text-sm font-numeric border">
                 + ${formatTHB(item.amount)}
               </span>
             </div>
-          </div>`;
+          </div>
+        `;
       }).join('');
     }
 
     function renderClassLeaderboard(summaryMap, grandTotal) {
       const container = document.getElementById('class-ranking-list');
       const entries = Object.entries(summaryMap).sort((a, b) => b[1] - a[1]);
+
       if (entries.length === 0) {
         container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">ยังไม่มีข้อมูลสรุปตามระดับชั้น</div>`;
         return;
       }
+
       container.innerHTML = entries.map(([groupName, sumAmount], idx) => {
         const percent = grandTotal > 0 ? Math.min(100, Math.round((sumAmount / grandTotal) * 100)) : 0;
         const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
@@ -1383,68 +1388,55 @@
             <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
               <div class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 rounded-full transition-all duration-500" style="width: ${percent}%"></div>
             </div>
-          </div>`;
+          </div>
+        `;
       }).join('');
     }
 
-    // --- 5.4 จัดการฟอร์มแจ้งโอนเงินออนไลน์ (แนบสลิป + ตรวจสอบสลิปจริงและป้องกันสลิปซ้ำ) ---
+    // --- 5.4 ฟอร์มแจ้งโอนเงินออนไลน์ (ตรวจสลิปจริง + บัญชีปลายทาง + ยอดเงิน + กันสลิปซ้ำ) ---
     document.getElementById('slip-upload').addEventListener('change', async function(e) {
       const file = e.target.files[0];
       if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        Swal.fire({ icon: 'error', title: 'ไฟล์ไม่ถูกต้อง', text: 'กรุณาเลือกเฉพาะไฟล์รูปภาพสลิปโอนเงินเท่านั้น', confirmButtonColor: '#d97706' });
-        clearSlipPreview();
-        return;
-      }
       if (file.size > 15 * 1024 * 1024) {
         Swal.fire({ icon: 'error', title: 'ไฟล์ใหญ่เกินไป', text: 'กรุณาเลือกไฟล์ภาพขนาดไม่เกิน 15MB', confirmButtonColor: '#d97706' });
-        clearSlipPreview();
+        this.value = '';
         return;
       }
 
       const labelEl = document.getElementById('slip-file-label');
+      labelEl.textContent = `กำลังตรวจสอบสลิปโอนเงิน: ${file.name}...`;
       isSlipScanning = true;
-      labelEl.textContent = `กำลังตรวจสอบสลิปและสแกน QR Code...`;
 
       try {
-        // 1. สแกน QR Code จากรูปภาพเพื่อยืนยันว่าเป็นสลิปโอนเงินจากธนาคารจริง
-        const qrRawText = await scanSlipQrFromFile(file);
-        if (!qrRawText) {
-          clearSlipPreview();
-          Swal.fire({
-            icon: 'error',
-            title: 'ไม่ใช่รูปสลิปโอนเงิน',
-            html: 'ไม่พบ <b>QR Code ตรวจสอบสลิป</b> ในรูปภาพนี้<br><span class="text-sm text-slate-600">กรุณาแนบเฉพาะรูปสลิปโอนเงินจากแอปธนาคารที่คมชัดและไม่ถูกตัดขอบเท่านั้น</span>',
-            confirmButtonColor: '#dc2626',
-            confirmButtonText: 'เลือกรูปสลิปใหม่'
-          });
-          return;
-        }
+        // 1. สแกน QR Code จากรูปภาพต้นฉบับ + สร้างลายนิ้วมือไฟล์ + ย่อขนาดภาพพร้อมกัน
+        const [qrText, fileHash, compressed] = await Promise.all([
+          scanQrCodeFromFile(file),
+          computeFileSha256(file),
+          compressImageFile(file, 750, 0.72)
+        ]);
 
-        // 2. ตรวจสอบโครงสร้าง Mini-QR มาตรฐานสลิปธนาคารแห่งประเทศไทย (BOT)
-        const slipCheck = validateThaiBankSlipQR(qrRawText);
+        // 2. ตรวจสอบว่าเป็นรูปสลิปโอนเงินธนาคารจริงหรือไม่ (ต้องมี Mini-QR มาตรฐานธนาคารไทย BOT)
+        const slipCheck = validateThaiBankSlipQr(qrText);
         if (!slipCheck.valid) {
           clearSlipPreview();
           Swal.fire({
             icon: 'error',
-            title: 'รูปภาพนี้ไม่ใช่สลิปโอนเงิน',
-            text: slipCheck.reason,
+            title: slipCheck.title,
+            html: `<p class="text-sm text-slate-600 leading-relaxed">${slipCheck.message}</p>`,
             confirmButtonColor: '#dc2626',
             confirmButtonText: 'เลือกรูปสลิปใหม่'
           });
           return;
         }
 
-        // 3. ย่อขนาดภาพและสร้างรหัส Fingerprint (SHA-256) สำหรับตรวจสลิปซ้ำ
-        const compressed = await compressImageFile(file, 750, 0.72);
-        const qrHash = await sha256Hex(qrRawText.trim());
-        const fileHash = await sha256Hex(await file.arrayBuffer());
+        // 3. สร้างแฮชของ Mini-QR เพื่อตรวจสอบสลิปซ้ำ
+        const qrHash = await computeTextSha256(qrText.trim());
 
-        // 4. ตรวจสอบเบื้องต้นทันทีว่าสลิปนี้เคยถูกใช้ในระบบแล้วหรือไม่
+        // 4. ตรวจสอบเบื้องต้นกับข้อมูลที่โหลดมาแล้วว่าเคยใช้สลิปนี้หรือไม่
         const dupFound = allDonations.some(item => {
-          if (!item.slipFingerprint) return false;
+          if (item.type !== 'ONLINE_TRANSFER' || !item.slipFingerprint) return false;
           const tokens = String(item.slipFingerprint).split('|').map(t => t.trim());
-          return tokens.includes(`QR:${qrHash}`) || tokens.includes(`FILE:${fileHash}`);
+          return tokens.includes('QR:' + qrHash) || tokens.includes('FILE:' + fileHash);
         });
 
         if (dupFound) {
@@ -1459,9 +1451,32 @@
           return;
         }
 
-        // 5. อ่านตัวเลขยอดเงินจากภาพสลิปด้วย OCR เพื่อตรวจสอบให้ตรงกับยอดที่กรอก
-        labelEl.textContent = `กำลังอ่านยอดเงินจากสลิป (${slipCheck.bankName}) กรุณารอสักครู่...`;
-        const slipAmounts = await extractAmountsFromSlipFile(file);
+        // 5. อ่านข้อมูลบนสลิปด้วย OCR (ภาษาไทย+อังกฤษ) เพื่อตรวจสอบ "บัญชีปลายทาง" และ "ยอดเงิน" พร้อมกัน
+        labelEl.textContent = `กำลังตรวจสอบบัญชีปลายทางและยอดเงินบนสลิป (${slipCheck.bankName})...`;
+        const ocrResult = await analyzeSlipWithOcr(file);
+        const { amounts: slipAmounts, destinationCheck } = ocrResult;
+
+        if (!destinationCheck.valid) {
+          clearSlipPreview();
+          Swal.fire({
+            icon: 'error',
+            title: 'ไม่พบบัญชีปลายทางโรงเรียนสระแก้ว!',
+            html: `
+              <div class="text-sm text-slate-700 space-y-2 mt-1">
+                <p>ระบบไม่พบชื่อบัญชีหรือเลขบัญชีปลายทางของโรงเรียนบนสลิปนี้</p>
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 text-left space-y-1">
+                  <p class="font-bold">บัญชีปลายทางที่ถูกต้อง:</p>
+                  <p>• ธนาคารกรุงไทย: <b>โรงเรียนสระแก้ว (ผ้าป่าเพื่อการศึกษา)</b></p>
+                  <p>• เลขที่บัญชี: <b class="font-mono">236-3-20136-1</b></p>
+                </div>
+                <p class="text-xs text-slate-500">กรุณาตรวจสอบว่าท่านแนบสลิปที่โอนเข้าบัญชีผ้าป่าโรงเรียนสระแก้ว และภาพมีความคมชัด</p>
+              </div>`,
+            confirmButtonColor: '#dc2626',
+            confirmButtonText: 'เลือกรูปสลิปใหม่'
+          });
+          return;
+        }
+
         if (!slipAmounts || slipAmounts.length === 0) {
           clearSlipPreview();
           Swal.fire({
@@ -1480,10 +1495,12 @@
         currentSlipImageHash = fileHash;
         currentSlipBankName = slipCheck.bankName;
         detectedSlipAmounts = slipAmounts;
+        isDestinationVerified = true;
+        detectedDestMatch = destinationCheck.matchedLabel;
 
         document.getElementById('slip-preview-img').src = compressedSlipBase64;
         const badgeEl = document.getElementById('slip-verify-badge');
-        badgeEl.textContent = `✅ สลิปจริง (${slipCheck.bankName}) • ยอดบนสลิป: ${formatTHB(slipAmounts[0])}`;
+        badgeEl.textContent = `✅ สลิปจริง (${slipCheck.bankName}) • ปลายทางถูกต้อง • ยอด: ${formatTHB(slipAmounts[0])}`;
         badgeEl.classList.remove('hidden');
         document.getElementById('slip-preview-wrapper').classList.remove('hidden');
         labelEl.textContent = `แนบและตรวจสอบสลิปเรียบร้อย: ${file.name}`;
@@ -1502,6 +1519,8 @@
       currentSlipImageHash = "";
       currentSlipBankName = "";
       detectedSlipAmounts = [];
+      isDestinationVerified = false;
+      detectedDestMatch = "";
       isSlipScanning = false;
       document.getElementById('slip-upload').value = '';
       document.getElementById('slip-preview-wrapper').classList.add('hidden');
@@ -1515,63 +1534,54 @@
         matchEl.textContent = '';
         matchEl.classList.add('hidden');
       }
-      document.getElementById('slip-file-label').textContent = 'รองรับไฟล์ภาพ JPG, PNG (ระบบตรวจสอบสลิปจริงและยอดเงินอัตโนมัติ)';
-    }
-
-    function isAmountMatchedWithSlip(amountNum) {
-      if (!detectedSlipAmounts.length || isNaN(amountNum) || amountNum <= 0) return false;
-      return detectedSlipAmounts.some(val => Math.abs(val - amountNum) < 0.005);
+      document.getElementById('slip-file-label').textContent = 'รองรับไฟล์ภาพ JPG, PNG (ระบบตรวจสอบสลิปจริง บัญชีปลายทาง และยอดเงินอัตโนมัติ)';
     }
 
     function updateAmountMatchIndicator() {
-      const statusEl = document.getElementById('tr-amount-match-status');
-      const amountVal = parseFloat(document.getElementById('tr_amount').value);
-      if (!statusEl) return;
-
-      if (!detectedSlipAmounts.length) {
-        statusEl.classList.add('hidden');
+      const matchEl = document.getElementById('tr-amount-match-status');
+      if (!matchEl) return;
+      if (!detectedSlipAmounts || detectedSlipAmounts.length === 0) {
+        matchEl.classList.add('hidden');
         return;
       }
-
-      statusEl.classList.remove('hidden');
-      if (isNaN(amountVal) || amountVal <= 0) {
-        statusEl.className = 'mt-1 text-xs font-bold text-amber-700';
-        statusEl.textContent = `ℹ️ ยอดที่อ่านได้จากสลิป: ${formatTHB(detectedSlipAmounts[0])}`;
-      } else if (isAmountMatchedWithSlip(amountVal)) {
-        statusEl.className = 'mt-1 text-xs font-bold text-emerald-600';
-        statusEl.textContent = `✅ ยอดเงินตรงกับสลิป (${formatTHB(amountVal)})`;
-      } else {
-        statusEl.className = 'mt-1 text-xs font-bold text-red-600';
-        statusEl.textContent = `❌ ยอดเงินไม่ตรงกับสลิป (ยอดบนสลิปคือ ${formatTHB(detectedSlipAmounts[0])})`;
+      const inputVal = parseFloat(document.getElementById('tr_amount').value);
+      if (isNaN(inputVal) || inputVal <= 0) {
+        matchEl.className = 'mt-1 text-xs font-semibold text-amber-700';
+        matchEl.textContent = `💡 ยอดที่ตรวจพบบนสลิป: ${formatTHB(detectedSlipAmounts[0])}`;
+        matchEl.classList.remove('hidden');
+        return;
       }
+      const isMatch = detectedSlipAmounts.some(amt => Math.abs(amt - inputVal) < 0.01);
+      if (isMatch) {
+        matchEl.className = 'mt-1 text-xs font-bold text-emerald-700';
+        matchEl.textContent = `✅ จำนวนเงินตรงกับยอดบนสลิป (${formatTHB(inputVal)})`;
+      } else {
+        matchEl.className = 'mt-1 text-xs font-bold text-red-600';
+        matchEl.textContent = `❌ ยอดเงินไม่ตรงกับสลิป (ตรวจพบบนสลิป: ${formatTHB(detectedSlipAmounts[0])})`;
+      }
+      matchEl.classList.remove('hidden');
     }
 
     document.getElementById('publicTransferForm').addEventListener('submit', async function(e) {
       e.preventDefault();
+
       if (isSlipScanning) {
-        Swal.fire({ icon: 'info', title: 'กำลังตรวจสอบสลิป', text: 'กรุณารอให้ระบบอ่านข้อมูลบนสลิปเสร็จสักครู่', confirmButtonColor: '#d97706' });
+        Swal.fire({ icon: 'info', title: 'กำลังตรวจสอบสลิป...', text: 'กรุณารอสักครู่ให้ระบบตรวจสอบบัญชีปลายทางและยอดเงินบนสลิปเสร็จก่อนครับ', confirmButtonColor: '#d97706' });
         return;
       }
 
-      // 1. ตรวจสอบกลุ่ม/สายชั้น
-      const selectedMainGroup = document.getElementById('tr_group').value;
-      if (!selectedMainGroup) {
-        Swal.fire({ icon: 'warning', title: 'กรุณาเลือกร่วมทำบุญในนาม / สายชั้น', text: 'โปรดเลือกกลุ่มหรือสายชั้นที่ต้องการร่วมทำบุญก่อนกดยืนยัน', confirmButtonColor: '#d97706' });
-        document.getElementById('tr_group').focus();
-        return;
-      }
-
-      // 2. ตรวจสอบเบอร์โทรศัพท์ (ไม่บังคับกรอก แต่ถ้ากรอกต้องครบหลักเบอร์โทรไทย)
-      const rawPhone = document.getElementById('tr_phone').value.trim();
+      // 1. ตรวจสอบเบอร์โทรศัพท์ (ไม่บังคับกรอก แต่ถ้ากรอกต้องครบหลักเบอร์โทรไทย)
+      const rawPhoneInput = document.getElementById('tr_phone').value.trim();
       let formattedPhone = '-';
-      if (rawPhone !== '') {
-        const cleanDigits = rawPhone.replace(/[\s\-]/g, '');
-        const isValidThaiPhone = /^(0[689]\d{8}|0[23457]\d{7,8})$/.test(cleanDigits);
-        if (!isValidThaiPhone) {
+      if (rawPhoneInput !== '') {
+        const cleanDigits = rawPhoneInput.replace(/[\s\-]/g, '');
+        const isValidMobile = /^0[689]\d{8}$/.test(cleanDigits);
+        const isValidLandline = /^0[2-57]\d{7,8}$/.test(cleanDigits);
+        if (!isValidMobile && !isValidLandline) {
           Swal.fire({
             icon: 'warning',
-            title: 'เบอร์โทรศัพท์ไม่ถูกต้อง',
-            text: 'กรุณากรอกเบอร์โทรศัพท์ให้ครบหลัก (เบอร์มือถือ 10 หลัก หรือเบอร์บ้าน 9-10 หลัก ขึ้นต้นด้วย 0) หรือเว้นว่างไว้หากไม่ประสงค์กรอก',
+            title: 'เบอร์โทรศัพท์ไม่ครบหลัก',
+            text: 'กรุณากรอกเบอร์โทรศัพท์ให้ครบ 10 หลัก (ขึ้นต้นด้วย 0 เช่น 0812345678) หรือเว้นว่างไว้หากไม่ประสงค์กรอก',
             confirmButtonColor: '#d97706'
           });
           document.getElementById('tr_phone').focus();
@@ -1580,29 +1590,38 @@
         formattedPhone = cleanDigits;
       }
 
-      // 3. ตรวจสอบการแนบสลิปจริง
-      if (!compressedSlipBase64 || !currentSlipQrHash || detectedSlipAmounts.length === 0) {
-        Swal.fire({ icon: 'warning', title: 'กรุณาแนบสลิปโอนเงินจริง', text: 'โปรดเลือกรูปภาพสลิปโอนเงินจากแอปธนาคารที่ผ่านการตรวจสอบก่อนกดยืนยัน', confirmButtonColor: '#d97706' });
+      // 2. ตรวจสอบการเลือกกลุ่ม / สายชั้น
+      const selectedMainGroup = document.getElementById('tr_group').value;
+      if (!selectedMainGroup) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'กรุณาเลือกกลุ่ม / สายชั้น',
+          text: 'โปรดเลือก "ร่วมทำบุญในนาม / สายชั้นหลัก" ก่อนกดยืนยัน',
+          confirmButtonColor: '#d97706'
+        });
+        document.getElementById('tr_group').focus();
+        return;
+      }
+
+      // 3. ตรวจสอบการแนบสลิปจริงและบัญชีปลายทาง
+      if (!compressedSlipBase64 || !currentSlipQrHash || !isDestinationVerified || detectedSlipAmounts.length === 0) {
+        Swal.fire({ icon: 'warning', title: 'กรุณาแนบสลิปโอนเงินจริง', text: 'โปรดเลือกรูปภาพสลิปโอนเงินเข้าบัญชีโรงเรียนสระแก้วที่ผ่านการตรวจสอบก่อนกดยืนยัน', confirmButtonColor: '#d97706' });
         return;
       }
 
       // 4. ตรวจสอบยอดเงินที่กรอกให้ตรงกับยอดบนสลิป
       const enteredAmount = parseFloat(document.getElementById('tr_amount').value) || 0;
-      if (!isAmountMatchedWithSlip(enteredAmount)) {
+      const isAmountMatched = detectedSlipAmounts.some(amt => Math.abs(amt - enteredAmount) < 0.01);
+      if (!isAmountMatched) {
+        updateAmountMatchIndicator();
         Swal.fire({
           icon: 'error',
-          title: 'ยอดเงินไม่ตรงกับสลิปโอนเงิน!',
-          html: `
-            <div class="text-sm text-slate-700 space-y-1.5 mt-1">
-              <p>ยอดเงินที่ท่านกรอก: <strong class="text-red-600">${formatTHB(enteredAmount)}</strong></p>
-              <p>ยอดเงินที่อ่านได้จากสลิป: <strong class="text-emerald-700">${formatTHB(detectedSlipAmounts[0])}</strong></p>
-              <p class="text-xs text-slate-500 pt-1">กรุณาแก้ไขช่องจำนวนเงินทำบุญให้ตรงกับยอดบนสลิปจึงจะสามารถยืนยันได้</p>
-            </div>`,
+          title: 'จำนวนเงินไม่ตรงกับสลิป!',
+          html: `ยอดที่ท่านกรอก: <b class="text-red-600">${formatTHB(enteredAmount)}</b><br>ยอดที่ตรวจพบบนสลิป: <b class="text-emerald-700">${formatTHB(detectedSlipAmounts[0])}</b><br><span class="text-xs text-slate-500 mt-1 block">กรุณาแก้ไขจำนวนเงินให้ตรงกับยอดโอนบนสลิปก่อนยืนยัน</span>`,
           confirmButtonColor: '#dc2626',
-          confirmButtonText: 'กลับไปแก้ไขยอดเงิน'
-        }).then(() => {
-          document.getElementById('tr_amount').focus();
+          confirmButtonText: 'แก้ไขจำนวนเงิน'
         });
+        document.getElementById('tr_amount').focus();
         return;
       }
 
@@ -1611,7 +1630,7 @@
 
       Swal.fire({
         title: 'กำลังตรวจสอบและบันทึกข้อมูล...',
-        text: 'กำลังตรวจสอบสลิปซ้ำและบันทึกยอดลงฐานข้อมูล',
+        text: 'กรุณารอสักครู่ ระบบกำลังอัปโหลดสลิปลง Google Drive',
         allowOutsideClick: false,
         didOpen: () => Swal.showLoading()
       });
@@ -1641,80 +1660,84 @@
 
       try {
         const res = await apiPost({ action: "saveDonation", payload });
-        if (res.status === "duplicate") {
+        if (res.status === 'duplicate') {
           Swal.fire({
             icon: 'warning',
-            title: 'ไม่สามารถบันทึกสลิปซ้ำได้',
-            text: res.message || 'สลิปโอนเงินนี้ถูกใช้แจ้งทำบุญในระบบไปแล้ว',
-            confirmButtonColor: '#d97706'
+            title: 'ไม่สามารถบันทึกซ้ำได้',
+            text: res.message || 'ตรวจพบสลิปหรือรายการโอนนี้ในระบบแล้ว',
+            confirmButtonColor: '#d97706',
+            confirmButtonText: 'รับทราบ'
           });
           return;
         }
-        if (res.status === "invalid_slip") {
+        if (res.status === 'invalid_slip') {
           Swal.fire({
             icon: 'error',
-            title: 'ไม่ใช่สลิปโอนเงินที่ถูกต้อง',
-            text: res.message || 'กรุณาแนบเฉพาะรูปสลิปโอนเงินจากแอปธนาคารเท่านั้น',
-            confirmButtonColor: '#dc2626'
+            title: 'รูปภาพไม่ถูกต้อง',
+            text: res.message || 'กรุณาแนบเฉพาะรูปสลิปโอนเงินจริงเท่านั้น',
+            confirmButtonColor: '#dc2626',
+            confirmButtonText: 'เลือกรูปสลิปใหม่'
           });
           return;
         }
-        if (res.status !== "success") throw new Error(res.message || "บันทึกไม่สำเร็จ");
+        if (res.status !== 'success') throw new Error(res.message || 'บันทึกไม่สำเร็จ');
 
         triggerCelebrationConfetti();
         await fetchDonations(true);
 
-        Swal.fire({
-          html: `
-            <div class="text-center">
-              <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-emerald-100 text-emerald-600 mb-1.5">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                </svg>
-              </div>
-              <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 leading-tight">
-                🙏 ขออนุโมทนาบุญเป็นอย่างสูง
-              </h3>
-            </div>
-
-            <div class="mt-2.5 p-3 rounded-2xl bg-gradient-to-br from-amber-50 to-emerald-50 border border-amber-200 text-center space-y-0.5">
-              <p class="text-[11px] text-amber-800 font-semibold">บัตรอนุโมทนาบุญดิจิทัล • โรงเรียนสระแก้ว</p>
-              <p class="text-[11px] text-emerald-700 font-bold">จากสายน้ำ...สู่สายธารแห่งโอกาส</p>
-              <p class="text-sm sm:text-base font-extrabold text-slate-800 pt-1">${escapeHtml(payload.donorName)}</p>
-              <p class="text-xs text-slate-500">${escapeHtml(payload.classGroup)}</p>
-              <p class="text-2xl font-black text-emerald-600 font-numeric pt-0.5">${formatTHB(payload.amount)}</p>
-            </div>
-
-            <div class="mt-2.5 p-3 rounded-2xl bg-blue-50/70 border border-blue-200/80 text-center space-y-1">
-              <p class="text-sm sm:text-base font-extrabold text-slate-800 leading-snug">
-                🖼️ จัดทำภาพขอบคุณและเผยแพร่<br>ผ่านเพจโรงเรียนสระแก้วหรือไม่?
-              </p>
-              <p class="text-[11px] sm:text-xs text-slate-500">
-                กดปุ่มสีน้ำเงินด้านล่างเพื่อไปยังหน้าสร้างภาพขอบคุณได้ทันที
-              </p>
-            </div>`,
-          showCancelButton: true,
-          confirmButtonColor: '#2563eb',
-          cancelButtonColor: '#94a3b8',
-          confirmButtonText: '✨ ต้องการจัดทำภาพขอบคุณ',
-          cancelButtonText: 'ไม่ต้องการ (ดูยอดรวม)',
-          reverseButtons: false,
-          customClass: {
-            popup: 'rounded-3xl !p-4 sm:!p-6 !w-[92vw] sm:!w-auto max-w-md',
-            htmlContainer: '!m-0 !p-0',
-            actions: '!flex !flex-col sm:!flex-row-reverse !gap-2 !mt-3 !w-full !px-0',
-            confirmButton: '!m-0 w-full sm:w-auto rounded-xl px-4 py-3 text-sm font-bold shadow-md',
-            cancelButton: '!m-0 w-full sm:w-auto rounded-xl px-4 py-2.5 text-sm font-bold'
-          }
-        }).then((result) => {
+        const resetTransferFormAndGoDashboard = () => {
           document.getElementById('publicTransferForm').reset();
           handleTransferGroupChange();
           clearSlipPreview();
           setDefaultTransferDateTime();
           switchTab('dashboard');
+        };
 
-          if (result.isConfirmed) {
-            window.open('https://sk-donation-studio.vercel.app', '_blank');
+        Swal.fire({
+          html: `
+            <div class="text-center space-y-2.5 pt-1">
+              <div class="flex items-center justify-center gap-2">
+                <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 inline-flex items-center justify-center text-base font-bold shrink-0">✓</span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">🙏 ขออนุโมทนาบุญเป็นอย่างสูง</h2>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-gradient-to-br from-amber-50 to-emerald-50 border border-amber-200 space-y-0.5">
+                <p class="text-[11px] text-amber-800 font-semibold">บัตรอนุโมทนาบุญ • โรงเรียนสระแก้ว</p>
+                <p class="text-base font-extrabold text-slate-800 leading-tight">${escapeHtml(payload.donorName)}</p>
+                <p class="text-xs text-slate-500">${escapeHtml(payload.classGroup)}</p>
+                <p class="text-2xl font-black text-emerald-600 leading-tight pt-0.5">${formatTHB(payload.amount)}</p>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-2.5">
+                <p class="text-sm font-bold text-slate-800 leading-snug">
+                  🖼️ จัดทำภาพขอบคุณและเผยแพร่<br>ผ่านเพจโรงเรียนสระแก้วหรือไม่?
+                </p>
+                <div class="flex flex-col gap-2">
+                  <button type="button" id="swal-btn-make-card" class="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm shadow-md transition">
+                    ✨ ต้องการจัดทำภาพขอบคุณ
+                  </button>
+                  <button type="button" id="swal-btn-skip-card" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 active:scale-[0.98] text-slate-600 border border-slate-300 font-semibold text-xs transition">
+                    ไม่ต้องการ (กลับหน้าดูยอดรวม)
+                  </button>
+                </div>
+              </div>
+            </div>
+          `,
+          showConfirmButton: false,
+          showCancelButton: false,
+          allowOutsideClick: false,
+          padding: '1rem 1.1rem',
+          width: '23rem',
+          didOpen: () => {
+            document.getElementById('swal-btn-make-card').addEventListener('click', () => {
+              Swal.close();
+              resetTransferFormAndGoDashboard();
+              window.location.href = 'https://sk-donation-studio.vercel.app';
+            });
+            document.getElementById('swal-btn-skip-card').addEventListener('click', () => {
+              Swal.close();
+              resetTransferFormAndGoDashboard();
+            });
           }
         });
       } catch (err) {
@@ -1724,7 +1747,7 @@
       }
     });
 
-    // --- 5.5 จัดการฟอร์มบันทึกยอดสายชั้นสำหรับครู ---
+    // --- 5.5 ฟอร์มบันทึกยอดสายชั้นสำหรับครู ---
     document.getElementById('teacherClassForm').addEventListener('submit', async function(e) {
       e.preventDefault();
       Swal.fire({ title: 'กำลังบันทึกยอดสายชั้น...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -1738,97 +1761,71 @@
         classGroup: document.getElementById('tc_class').value.trim(),
         amount: parseFloat(document.getElementById('tc_amount').value) || 0,
         address: note ? `หมายเหตุ: ${note} (ผู้บันทึก: ${staffRecorder})` : `นำส่งยอดผ่านระบบครูที่ปรึกษา (ผู้บันทึก: ${staffRecorder})`,
-        slipDataUrl: '',
         status: 'APPROVED'
       };
 
       try {
-        const res = await apiPost({
-          action: "saveDonation",
-          authPassword: activeAuthPassword,
-          payload
-        });
-        if (res.status !== "success") throw new Error(res.message || "บันทึกไม่สำเร็จ");
+        const res = await apiPost({ action: "saveDonation", authPassword: activeAuthPassword, payload });
+        if (res.status !== 'success') throw new Error(res.message || 'บันทึกไม่สำเร็จ');
 
         triggerCelebrationConfetti();
         await fetchDonations(true);
-
-        Swal.fire({
-          icon: 'success',
-          title: 'บันทึกยอดสำเร็จ!',
-          text: `บันทึกโดย ${staffRecorder} เรียบร้อยแล้ว`,
-          timer: 1800,
-          showConfirmButton: false
-        });
+        Swal.fire({ icon: 'success', title: 'บันทึกยอดสำเร็จ!', text: `บันทึกโดย ${staffRecorder} เรียบร้อยแล้ว`, timer: 1800, showConfirmButton: false });
         document.getElementById('teacherClassForm').reset();
       } catch (err) {
         Swal.fire({ icon: 'error', title: 'บันทึกไม่สำเร็จ', text: err.message });
       }
     });
 
-    // --- 5.6 ระบบล็อกอินและสิทธิ์เจ้าหน้าที่ ---
-    function togglePasswordVisibility(inputId, btnEl) {
-      const input = document.getElementById(inputId);
-      if (!input || !btnEl) return;
-      const isPassword = input.type === 'password';
-      input.type = isPassword ? 'text' : 'password';
-      const iconSizeClass = inputId === 'admin-gate-password' ? 'w-5 h-5' : 'w-4 h-4';
-      btnEl.innerHTML = isPassword
-        ? `<i data-lucide="eye-off" class="${iconSizeClass}"></i>`
-        : `<i data-lucide="eye" class="${iconSizeClass}"></i>`;
-      btnEl.title = isPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
-      lucide.createIcons();
-    }
-
-    function saveAuthSession(user, password) {
+    // --- 5.6 ระบบล็อกอิน จดจำเซสชันเมื่อรีเฟรช และตัดอัตโนมัติเมื่อไม่ใช้งานนาน ---
+    function saveAuthSession() {
+      if (!isAdminUnlocked || !activeStaffUser || !activeAuthPassword) return;
       try {
-        const now = Date.now();
-        const sessionObj = { user, pass: password, lastActivity: now };
-        const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(sessionObj))));
-        localStorage.setItem(AUTH_STORAGE_KEY, encoded);
-        lastActivitySaveMs = now;
-      } catch (e) {
-        console.warn("Unable to save session:", e);
-      }
+        const sessionData = {
+          user: activeStaffUser,
+          pass: btoa(unescape(encodeURIComponent(activeAuthPassword))),
+          lastActive: Date.now()
+        };
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sessionData));
+      } catch (e) {}
     }
 
     function clearAuthSession() {
-      try {
-        localStorage.removeItem(AUTH_STORAGE_KEY);
-      } catch (e) {}
+      try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch (e) {}
     }
 
     function restoreAuthSession() {
       try {
         const raw = localStorage.getItem(AUTH_STORAGE_KEY);
         if (!raw) return;
-        const sessionObj = JSON.parse(decodeURIComponent(escape(atob(raw))));
-        if (!sessionObj || !sessionObj.user || !sessionObj.pass || !sessionObj.lastActivity) {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.user || !parsed.pass || !parsed.lastActive) {
           clearAuthSession();
           return;
         }
-        // ตรวจสอบว่าไม่ได้ใช้งานเกินเวลาที่กำหนดหรือไม่
-        if (Date.now() - sessionObj.lastActivity > IDLE_TIMEOUT_MS) {
+        if (Date.now() - parsed.lastActive > IDLE_TIMEOUT_MS) {
           clearAuthSession();
           return;
         }
+        activeStaffUser = parsed.user;
+        activeAuthPassword = decodeURIComponent(escape(atob(parsed.pass)));
         isAdminUnlocked = true;
-        activeStaffUser = sessionObj.user;
-        activeAuthPassword = sessionObj.pass;
-        saveAuthSession(activeStaffUser, activeAuthPassword); // อัปเดตเวลาล่าสุด
+        saveAuthSession();
         updateAdminLockUI();
-        if (activeStaffUser.role === "SUPER_ADMIN") fetchStaffList();
+        if (activeStaffUser.role === "SUPER_ADMIN") {
+          fetchStaffList();
+        }
       } catch (e) {
         clearAuthSession();
       }
     }
 
-    function touchAuthActivity() {
-      if (!isAdminUnlocked || !activeStaffUser || !activeAuthPassword) return;
+    function touchUserActivity() {
+      if (!isAdminUnlocked) return;
       const now = Date.now();
-      // บันทึกเวลาล่าสุดลง localStorage ไม่ถี่เกินทุก 15 วินาที เพื่อไม่ให้หน่วงเครื่อง
-      if (now - lastActivitySaveMs >= 15000) {
-        saveAuthSession(activeStaffUser, activeAuthPassword);
+      if (now - lastActivitySaveMs > 15000) {
+        lastActivitySaveMs = now;
+        saveAuthSession();
       }
     }
 
@@ -1840,13 +1837,22 @@
           lockAdminSession(true);
           return;
         }
-        const sessionObj = JSON.parse(decodeURIComponent(escape(atob(raw))));
-        if (!sessionObj || !sessionObj.lastActivity || (Date.now() - sessionObj.lastActivity > IDLE_TIMEOUT_MS)) {
+        const parsed = JSON.parse(raw);
+        if (!parsed.lastActive || (Date.now() - parsed.lastActive > IDLE_TIMEOUT_MS)) {
           lockAdminSession(true);
         }
-      } catch (e) {
-        lockAdminSession(true);
-      }
+      } catch (e) {}
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      const iconSize = inputId === 'admin-gate-password' ? 'w-5 h-5' : 'w-4 h-4';
+      btnEl.innerHTML = `<i data-lucide="${isHidden ? 'eye-off' : 'eye'}" class="${iconSize}"></i>`;
+      btnEl.title = isHidden ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน';
+      lucide.createIcons();
     }
 
     async function unlockAdminFromInput(inputId) {
@@ -1858,32 +1864,30 @@
 
       try {
         const res = await apiPost({ action: "login", password: pass });
-        if (res.status === "success" && res.user) {
-          isAdminUnlocked = true;
-          activeStaffUser = res.user;
-          activeAuthPassword = pass;
-          saveAuthSession(res.user, pass);
-          inputEl.value = '';
-          inputEl.type = 'password';
-          updateAdminLockUI();
-          if (res.user.role === "SUPER_ADMIN") fetchStaffList();
-
-          Swal.fire({
-            icon: 'success',
-            title: 'เข้าสู่ระบบสำเร็จ',
-            text: `ยินดีต้อนรับ ${res.user.name}`,
-            timer: 1300,
-            showConfirmButton: false
-          });
-        } else {
+        if (res.status !== "success" || !res.user) {
           Swal.fire({ icon: 'error', title: 'รหัสผ่านไม่ถูกต้อง', text: res.message || 'กรุณาตรวจสอบรหัสผ่านอีกครั้ง', confirmButtonColor: '#2563eb' });
+          return;
         }
+
+        isAdminUnlocked = true;
+        activeStaffUser = res.user;
+        activeAuthPassword = pass;
+        lastActivitySaveMs = Date.now();
+        saveAuthSession();
+        inputEl.value = '';
+        updateAdminLockUI();
+
+        if (activeStaffUser.role === "SUPER_ADMIN") {
+          fetchStaffList();
+        }
+
+        Swal.fire({ icon: 'success', title: 'เข้าสู่ระบบสำเร็จ', text: `ยินดีต้อนรับ ${activeStaffUser.name}`, timer: 1300, showConfirmButton: false });
       } catch (err) {
-        Swal.fire({ icon: 'error', title: 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', text: err.message });
+        Swal.fire({ icon: 'error', title: 'เชื่อมต่อระบบไม่สำเร็จ', text: err.message });
       }
     }
 
-    function lockAdminSession(isTimeout = false) {
+    function lockAdminSession(isAutoTimeout = false) {
       isAdminUnlocked = false;
       activeStaffUser = null;
       activeAuthPassword = "";
@@ -1891,12 +1895,11 @@
       selectedRowIds.clear();
       clearAuthSession();
       updateAdminLockUI();
-
-      if (isTimeout) {
+      if (isAutoTimeout) {
         Swal.fire({
           icon: 'warning',
-          title: 'หมดเวลาการเข้าสู่ระบบ',
-          text: 'ระบบได้ออกจากระบบอัตโนมัติเนื่องจากไม่มีการใช้งานนานเกิน 30 นาที กรุณาเข้าสู่ระบบใหม่อีกครั้ง',
+          title: 'ออกจากระบบอัตโนมัติ',
+          text: 'ไม่ได้ใช้งานระบบเป็นเวลานาน เพื่อความปลอดภัยกรุณาเข้าสู่ระบบใหม่อีกครั้ง',
           confirmButtonColor: '#2563eb',
           confirmButtonText: 'ตกลง'
         });
@@ -1906,69 +1909,172 @@
     }
 
     function updateAdminLockUI() {
-      const isUnlocked = isAdminUnlocked && activeStaffUser;
-      const isSuper = isUnlocked && activeStaffUser.role === 'SUPER_ADMIN';
-
-      document.getElementById('teacher-lock-panel').classList.toggle('hidden', !!isUnlocked);
-      document.getElementById('teacherClassForm').classList.toggle('hidden', !isUnlocked);
-      document.getElementById('admin-lock-gate').classList.toggle('hidden', !!isUnlocked);
-      document.getElementById('admin-unlocked-panel').classList.toggle('hidden', !isUnlocked);
-
+      const teacherLock = document.getElementById('teacher-lock-panel');
+      const teacherForm = document.getElementById('teacherClassForm');
+      const adminGate = document.getElementById('admin-lock-gate');
+      const adminPanel = document.getElementById('admin-unlocked-panel');
       const badgeDesktop = document.getElementById('admin-lock-badge');
       const badgeMobile = document.getElementById('mob-admin-badge');
-      badgeDesktop.textContent = isUnlocked ? '🔓' : '🔒';
-      badgeDesktop.className = isUnlocked
-        ? 'text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full ml-1'
-        : 'text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full ml-1';
-      badgeMobile.textContent = isUnlocked ? `🔓 ${activeStaffUser.name}` : '🔒 ล็อกอยู่';
+      const topLogoutBtn = document.getElementById('top-logout-btn');
+      const topStaffBadge = document.getElementById('top-staff-badge');
+      const topStaffName = document.getElementById('top-staff-name');
+      const mobTopLogoutBtn = document.getElementById('mob-top-logout-btn');
+      const mobDrawerLogoutBtn = document.getElementById('mob-drawer-logout-btn');
+      const tcActiveStaffLabel = document.getElementById('tc-active-staff-label');
+      const adminActiveStaffName = document.getElementById('admin-active-staff-name');
+      const adminRoleBadge = document.getElementById('admin-role-badge');
+      const btnManageStaff = document.getElementById('btn-manage-staff');
 
-      if (isUnlocked) {
-        document.getElementById('top-staff-name').textContent = activeStaffUser.name;
-        document.getElementById('tc-active-staff-label').textContent = activeStaffUser.name;
-        document.getElementById('admin-active-staff-name').textContent = activeStaffUser.name;
+      if (isAdminUnlocked && activeStaffUser) {
+        teacherLock.classList.add('hidden');
+        teacherForm.classList.remove('hidden');
+        adminGate.classList.add('hidden');
+        adminPanel.classList.remove('hidden');
+        badgeDesktop.textContent = '🔓';
+        badgeDesktop.className = 'text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full ml-1';
+        badgeMobile.textContent = `🔓 ${activeStaffUser.name}`;
 
-        const roleBadge = document.getElementById('admin-role-badge');
-        roleBadge.textContent = isSuper ? 'สิทธิ์ผู้ดูแลระบบหลัก (Full Access)' : 'สิทธิ์เจ้าหน้าที่ผู้ช่วย (บันทึก/ตรวจสลิป)';
-        roleBadge.className = isSuper
-          ? 'text-xs bg-indigo-100 text-indigo-800 font-bold px-2.5 py-0.5 rounded-full'
-          : 'text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full';
+        if (topStaffName) topStaffName.textContent = activeStaffUser.name;
+        if (tcActiveStaffLabel) tcActiveStaffLabel.textContent = activeStaffUser.name;
+        if (adminActiveStaffName) adminActiveStaffName.textContent = activeStaffUser.name;
 
-        document.getElementById('btn-manage-staff').classList.toggle('hidden', !isSuper);
-        renderAdminTable();
-      }
-
-      ['top-staff-badge', 'top-logout-btn', 'mob-top-logout-btn'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.classList.toggle('hidden', !isUnlocked);
-          el.classList.toggle('inline-flex', !!isUnlocked);
+        const isSuper = activeStaffUser.role === 'SUPER_ADMIN';
+        if (adminRoleBadge) {
+          adminRoleBadge.textContent = isSuper ? 'สิทธิ์ผู้ดูแลระบบหลัก (Full Access)' : 'สิทธิ์เจ้าหน้าที่ผู้ช่วย (บันทึก/ตรวจสลิป)';
+          adminRoleBadge.className = isSuper
+            ? 'text-xs bg-indigo-100 text-indigo-800 font-bold px-2.5 py-0.5 rounded-full'
+            : 'text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full';
         }
-      });
-      const mobDrawerOut = document.getElementById('mob-drawer-logout-btn');
-      if (mobDrawerOut) {
-        mobDrawerOut.classList.toggle('hidden', !isUnlocked);
-        mobDrawerOut.classList.toggle('flex', !!isUnlocked);
-      }
+        if (btnManageStaff) btnManageStaff.classList.toggle('hidden', !isSuper);
 
-      updateRoomReportExportUI();
+        [topStaffBadge, topLogoutBtn, mobTopLogoutBtn].forEach(el => {
+          if (el) { el.classList.remove('hidden'); el.classList.add('inline-flex'); }
+        });
+        if (mobDrawerLogoutBtn) { mobDrawerLogoutBtn.classList.remove('hidden'); mobDrawerLogoutBtn.classList.add('flex'); }
+
+        renderAdminTable();
+      } else {
+        teacherLock.classList.remove('hidden');
+        teacherForm.classList.add('hidden');
+        adminGate.classList.remove('hidden');
+        adminPanel.classList.add('hidden');
+        badgeDesktop.textContent = '🔒';
+        badgeDesktop.className = 'text-[10px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded-full ml-1';
+        badgeMobile.textContent = '🔒 ล็อกอยู่';
+
+        [topStaffBadge, topLogoutBtn, mobTopLogoutBtn].forEach(el => {
+          if (el) { el.classList.add('hidden'); el.classList.remove('inline-flex'); }
+        });
+        if (mobDrawerLogoutBtn) { mobDrawerLogoutBtn.classList.add('hidden'); mobDrawerLogoutBtn.classList.remove('flex'); }
+      }
+      updateRoomReportExportVisibility();
       lucide.createIcons();
     }
 
-    function updateRoomReportExportUI() {
-      const isUnlocked = isAdminUnlocked && activeStaffUser;
+    function updateRoomReportExportVisibility() {
       const exportActions = document.getElementById('room-report-export-actions');
       const lockHint = document.getElementById('room-report-lock-hint');
-      if (exportActions) {
-        exportActions.classList.toggle('hidden', !isUnlocked);
-        exportActions.classList.toggle('flex', !!isUnlocked);
-      }
-      if (lockHint) {
-        lockHint.classList.toggle('hidden', !!isUnlocked);
-        lockHint.classList.toggle('inline-flex', !isUnlocked);
+      if (!exportActions || !lockHint) return;
+      if (isAdminUnlocked && activeStaffUser) {
+        exportActions.classList.remove('hidden');
+        exportActions.classList.add('flex');
+        lockHint.classList.add('hidden');
+      } else {
+        exportActions.classList.add('hidden');
+        exportActions.classList.remove('flex');
+        lockHint.classList.remove('hidden');
       }
     }
 
-    // --- 5.7 จัดการตาราง Admin (ค้นหา, แก้ไข, ลบ, ส่งออก CSV) ---
+    function updateStaffCountBadge() {
+      const el = document.getElementById('staff-count-badge');
+      if (el) el.textContent = staffAccounts.length + 1;
+    }
+
+    function openStaffModal() {
+      if (!activeStaffUser || activeStaffUser.role !== 'SUPER_ADMIN') {
+        Swal.fire({ icon: 'warning', title: 'เฉพาะผู้ดูแลระบบหลักเท่านั้น' });
+        return;
+      }
+      fetchStaffList();
+      renderStaffListTable();
+      const modal = document.getElementById('staff-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeStaffModal() {
+      const modal = document.getElementById('staff-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderStaffListTable() {
+      const tbody = document.getElementById('staff-list-tbody');
+      if (!tbody) return;
+
+      const superRow = `
+        <tr class="bg-indigo-50/40">
+          <td class="p-3 font-bold text-indigo-950">👑 ผู้ดูแลระบบหลัก (บัญชีหลัก)</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">ผู้ดูแลระบบสูงสุด</span></td>
+          <td class="p-3 text-xs text-slate-400 italic">รหัสหลักของระบบ</td>
+          <td class="p-3 text-center text-xs text-slate-400">ค่าเริ่มต้น</td>
+        </tr>
+      `;
+
+      const staffRows = staffAccounts.map(st => {
+        const isSuper = st.role === 'SUPER_ADMIN';
+        const roleBadge = isSuper
+          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">ผู้ดูแลระบบ (ลบ/แก้ไขได้)</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">เจ้าหน้าที่ผู้ช่วย (บันทึก/ตรวจสลิป)</span>`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 font-bold text-slate-800">${escapeHtml(st.name)}</td>
+            <td class="p-3">${roleBadge}</td>
+            <td class="p-3 font-mono text-xs font-bold text-slate-700">${escapeHtml(st.pass)}</td>
+            <td class="p-3 text-center">
+              <button onclick="removeStaffAccount('${escapeHtml(st.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">ลบสิทธิ์</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.innerHTML = superRow + staffRows;
+    }
+
+    document.getElementById('add-staff-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const name = document.getElementById('st_name').value.trim();
+      const pass = document.getElementById('st_pass').value.trim();
+      const role = document.getElementById('st_role').value;
+      if (!name || !pass) return;
+
+      Swal.fire({ title: 'กำลังเพิ่มเจ้าหน้าที่...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await apiPost({ action: "addStaff", authPassword: activeAuthPassword, payload: { name, pass, role } });
+        if (res.status !== "success") throw new Error(res.message || "เพิ่มเจ้าหน้าที่ไม่สำเร็จ");
+        document.getElementById('add-staff-form').reset();
+        await fetchStaffList();
+        Swal.fire({ icon: 'success', title: `เพิ่มสิทธิ์คุณ "${name}" สำเร็จ`, timer: 1400, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: err.message });
+      }
+    });
+
+    async function removeStaffAccount(staffId) {
+      Swal.fire({ title: 'กำลังลบสิทธิ์...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const res = await apiPost({ action: "deleteStaff", authPassword: activeAuthPassword, staffId });
+        if (res.status !== "success") throw new Error(res.message || "ลบสิทธิ์ไม่สำเร็จ");
+        await fetchStaffList();
+        Swal.close();
+      } catch (err) {
+        Swal.fire({ icon: 'error', title: 'ลบสิทธิ์ไม่สำเร็จ', text: err.message });
+      }
+    }
+
+    // --- 5.7 ตารางจัดการข้อมูล Admin ---
     function getFilteredAdminData() {
       const keyword = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
       const typeFilter = document.getElementById('admin-type-filter')?.value || 'ALL';
@@ -2014,7 +2120,8 @@
       }
 
       tbody.innerHTML = pageItems.map(item => {
-        const isChecked = selectedRowIds.has(item.id) ? 'checked' : '';
+        const sid = String(item.id);
+        const isChecked = selectedRowIds.has(sid) ? 'checked' : '';
         const isOnline = item.type === 'ONLINE_TRANSFER';
         const isApproved = item.status !== 'PENDING';
 
@@ -2023,13 +2130,13 @@
           : `<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap inline-block">🏫 ยอดสายชั้น</span>`;
 
         const statusBtn = isApproved
-          ? `<button onclick="toggleItemStatus('${item.id}')" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition whitespace-nowrap inline-block">✅ ยืนยันแล้ว</button>`
-          : `<button onclick="toggleItemStatus('${item.id}')" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition whitespace-nowrap inline-block">⏳ รอตรวจ</button>`;
+          ? `<button onclick="toggleItemStatus('${sid}')" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition whitespace-nowrap">✅ ยืนยันแล้ว</button>`
+          : `<button onclick="toggleItemStatus('${sid}')" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 hover:bg-amber-200 transition whitespace-nowrap">⏳ รอตรวจ</button>`;
 
         return `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="p-3.5 text-center">
-              ${canDelete ? `<input type="checkbox" ${isChecked} onchange="toggleSelectRow('${item.id}')" class="rounded border-slate-300 text-blue-600 w-4 h-4 cursor-pointer">` : `-`}
+              ${canDelete ? `<input type="checkbox" ${isChecked} onchange="toggleSelectRow('${sid}')" class="rounded border-slate-300 text-blue-600 w-4 h-4 cursor-pointer">` : `-`}
             </td>
             <td class="p-3.5 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(item.timestampStr || '-')}</td>
             <td class="p-3.5 whitespace-nowrap">${typeBadge}</td>
@@ -2041,7 +2148,7 @@
               <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold inline-block">${escapeHtml(item.classGroup || '-')}</span>
             </td>
             <td class="p-3.5 text-center whitespace-nowrap">
-              <button onclick="viewSlipDetails('${item.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition whitespace-nowrap">
+              <button onclick="viewSlipDetails('${sid}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition whitespace-nowrap">
                 ${item.slipDataUrl ? '🖼️ ดูสลิป' : '📄 รายละเอียด'}
               </button>
             </td>
@@ -2049,16 +2156,17 @@
             <td class="p-3.5 text-center whitespace-nowrap">${statusBtn}</td>
             <td class="p-3.5 text-center whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <button onclick="openEditModalById('${item.id}')" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="แก้ไข">
+                <button onclick="openEditModalById('${sid}')" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50" title="แก้ไข">
                   <i data-lucide="edit-2" class="w-4 h-4"></i>
                 </button>
                 ${canDelete ? `
-                <button onclick="deleteSingleItem('${item.id}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="ลบ">
+                <button onclick="deleteSingleItem('${sid}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="ลบ">
                   <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>` : ''}
               </div>
             </td>
-          </tr>`;
+          </tr>
+        `;
       }).join('');
 
       updateBulkDeleteUI();
@@ -2068,10 +2176,7 @@
     function changeAdminPage(delta) {
       const totalPages = Math.max(1, Math.ceil(getFilteredAdminData().length / itemsPerPage));
       const next = currentAdminPage + delta;
-      if (next >= 1 && next <= totalPages) {
-        currentAdminPage = next;
-        renderAdminTable();
-      }
+      if (next >= 1 && next <= totalPages) { currentAdminPage = next; renderAdminTable(); }
     }
 
     function toggleSelectRow(id) {
@@ -2083,41 +2188,45 @@
     function toggleSelectAllPage(checkbox) {
       const filtered = getFilteredAdminData();
       const startIdx = (currentAdminPage - 1) * itemsPerPage;
-      filtered.slice(startIdx, startIdx + itemsPerPage).forEach(item => {
-        if (checkbox.checked) selectedRowIds.add(item.id);
-        else selectedRowIds.delete(item.id);
+      const pageItems = filtered.slice(startIdx, startIdx + itemsPerPage);
+      pageItems.forEach(item => {
+        const sid = String(item.id);
+        if (checkbox.checked) selectedRowIds.add(sid);
+        else selectedRowIds.delete(sid);
       });
       renderAdminTable();
     }
 
     function updateBulkDeleteUI() {
       const btn = document.getElementById('btn-bulk-delete');
-      document.getElementById('selected-count').textContent = selectedRowIds.size;
-      btn.classList.toggle('hidden', selectedRowIds.size === 0);
+      const countEl = document.getElementById('selected-count');
+      if (selectedRowIds.size > 0) { btn.classList.remove('hidden'); countEl.textContent = selectedRowIds.size; }
+      else btn.classList.add('hidden');
     }
 
     function confirmBulkDelete() {
       if (selectedRowIds.size === 0) return;
       Swal.fire({
         title: `ยืนยันการลบ ${selectedRowIds.size} รายการ?`,
-        text: "เมื่อลบแล้วจะย้ายสลิปลงถังขยะและไม่สามารถกู้คืนได้",
+        text: "เมื่อลบแล้วไฟล์สลิปจะถูกย้ายลงถังขยะและยอดรวมจะปรับลดทันที",
         icon: 'warning',
         showCancelButton: true,
         confirmButtonColor: '#dc2626',
         confirmButtonText: 'ยืนยันลบข้อมูล',
         cancelButtonText: 'ยกเลิก'
       }).then(async (res) => {
-        if (!res.isConfirmed) return;
-        Swal.fire({ title: 'กำลังลบข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        try {
-          const ids = Array.from(selectedRowIds).map(Number);
-          const apiRes = await apiPost({ action: "deleteDonations", authPassword: activeAuthPassword, rowIds: ids });
-          if (apiRes.status !== "success") throw new Error(apiRes.message);
-          selectedRowIds.clear();
-          await fetchDonations(true);
-          Swal.fire({ icon: 'success', title: 'ลบข้อมูลเรียบร้อยแล้ว', timer: 1400, showConfirmButton: false });
-        } catch (err) {
-          Swal.fire({ icon: 'error', title: 'ลบไม่สำเร็จ', text: err.message });
+        if (res.isConfirmed) {
+          Swal.fire({ title: 'กำลังลบข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+          try {
+            const ids = Array.from(selectedRowIds).map(Number);
+            const apiRes = await apiPost({ action: "deleteDonations", authPassword: activeAuthPassword, rowIds: ids });
+            if (apiRes.status !== "success") throw new Error(apiRes.message || "ลบข้อมูลไม่สำเร็จ");
+            selectedRowIds.clear();
+            await fetchDonations(true);
+            Swal.fire({ icon: 'success', title: 'ลบข้อมูลเรียบร้อยแล้ว', timer: 1400, showConfirmButton: false });
+          } catch (err) {
+            Swal.fire({ icon: 'error', title: 'ลบไม่สำเร็จ', text: err.message });
+          }
         }
       });
     }
@@ -2131,49 +2240,48 @@
         confirmButtonText: 'ลบรายการ',
         cancelButtonText: 'ยกเลิก'
       }).then(async (res) => {
-        if (!res.isConfirmed) return;
-        Swal.fire({ title: 'กำลังลบข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-        try {
-          const apiRes = await apiPost({ action: "deleteDonations", authPassword: activeAuthPassword, rowIds: [Number(docId)] });
-          if (apiRes.status !== "success") throw new Error(apiRes.message);
-          selectedRowIds.delete(docId);
-          await fetchDonations(true);
-          Swal.fire({ icon: 'success', title: 'ลบรายการสำเร็จ', timer: 1200, showConfirmButton: false });
-        } catch (err) {
-          Swal.fire({ icon: 'error', title: 'ลบไม่สำเร็จ', text: err.message });
+        if (res.isConfirmed) {
+          Swal.fire({ title: 'กำลังลบ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+          try {
+            const apiRes = await apiPost({ action: "deleteDonations", authPassword: activeAuthPassword, rowIds: [Number(docId)] });
+            if (apiRes.status !== "success") throw new Error(apiRes.message || "ลบไม่สำเร็จ");
+            selectedRowIds.delete(String(docId));
+            await fetchDonations(true);
+            Swal.close();
+          } catch (err) {
+            Swal.fire({ icon: 'error', title: 'ลบไม่สำเร็จ', text: err.message });
+          }
         }
       });
     }
 
     async function toggleItemStatus(docId) {
-      const item = allDonations.find(d => d.id === docId);
+      const item = allDonations.find(d => String(d.id) === String(docId));
       if (!item) return;
       const newStatus = item.status === 'PENDING' ? 'APPROVED' : 'PENDING';
       Swal.fire({ title: 'กำลังอัปเดตสถานะ...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
         const res = await apiPost({ action: "updateStatus", authPassword: activeAuthPassword, rowId: Number(docId), newStatus });
-        if (res.status !== "success") throw new Error(res.message);
+        if (res.status !== "success") throw new Error(res.message || "อัปเดตสถานะไม่สำเร็จ");
         await fetchDonations(true);
         Swal.close();
       } catch (err) {
-        Swal.fire({ icon: 'error', title: 'เปลี่ยนสถานะไม่สำเร็จ', text: err.message });
+        Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: err.message });
       }
     }
 
-    // --- 5.8 จัดการ Modal (สลิป, แก้ไข, เจ้าหน้าที่) ---
     function viewSlipDetails(docId) {
-      const item = allDonations.find(d => d.id === docId);
+      const item = allDonations.find(d => String(d.id) === String(docId));
       if (!item) return;
-      const thaiDate = formatThaiDate(item.transferDate);
-      const thaiTime = formatThaiTime(item.transferTime);
+      const thaiTransferDateTime = formatThaiTransferDateTime(item.transferDate, item.transferTime);
       document.getElementById('slip-modal-info').innerHTML = `
         <p><span class="font-bold text-slate-700">ผู้ทำบุญ/ครู:</span> ${escapeHtml(item.donorName)}</p>
         <p><span class="font-bold text-slate-700">สายชั้น/กลุ่ม:</span> ${escapeHtml(item.classGroup || '-')}</p>
         <p><span class="font-bold text-slate-700">จำนวนเงิน:</span> <span class="font-extrabold text-emerald-700">${formatTHB(item.amount)}</span></p>
         <p><span class="font-bold text-slate-700">เบอร์โทรศัพท์:</span> ${escapeHtml(item.phone || '-')}</p>
-        ${thaiDate !== '-' ? `<p><span class="font-bold text-slate-700">วัน-เวลาตามสลิป:</span> ${escapeHtml(thaiDate)}${thaiTime !== '-' ? ` เวลา ${escapeHtml(thaiTime)} น.` : ''}</p>` : ''}
-        <p><span class="font-bold text-slate-700">ที่อยู่/หมายเหตุ:</span> ${escapeHtml(item.address || '-')}</p>`;
-
+        ${thaiTransferDateTime ? `<p><span class="font-bold text-slate-700">วัน-เวลาตามสลิป:</span> ${escapeHtml(thaiTransferDateTime)}</p>` : ''}
+        <p><span class="font-bold text-slate-700">ที่อยู่/หมายเหตุ:</span> ${escapeHtml(item.address || '-')}</p>
+      `;
       const imgContainer = document.getElementById('slip-modal-img-container');
       const imgEl = document.getElementById('slip-modal-img');
       if (item.slipDataUrl) {
@@ -2194,7 +2302,7 @@
     }
 
     function openEditModalById(docId) {
-      const item = allDonations.find(d => d.id === docId);
+      const item = allDonations.find(d => String(d.id) === String(docId));
       if (!item) return;
       document.getElementById('edit-doc-id').value = item.id;
       document.getElementById('edit-name').value = item.donorName || '';
@@ -2217,7 +2325,6 @@
     document.getElementById('edit-donation-form').addEventListener('submit', async function(e) {
       e.preventDefault();
       Swal.fire({ title: 'กำลังบันทึกการแก้ไข...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-
       const payload = {
         id: Number(document.getElementById('edit-doc-id').value),
         donorName: document.getElementById('edit-name').value.trim(),
@@ -2227,10 +2334,9 @@
         status: document.getElementById('edit-status').value,
         address: document.getElementById('edit-address').value.trim()
       };
-
       try {
         const res = await apiPost({ action: "updateDonation", authPassword: activeAuthPassword, payload });
-        if (res.status !== "success") throw new Error(res.message);
+        if (res.status !== "success") throw new Error(res.message || "แก้ไขไม่สำเร็จ");
         closeEditModal();
         await fetchDonations(true);
         Swal.fire({ icon: 'success', title: 'บันทึกการแก้ไขสำเร็จ', timer: 1200, showConfirmButton: false });
@@ -2239,91 +2345,6 @@
       }
     });
 
-    function updateStaffCountBadge() {
-      const el = document.getElementById('staff-count-badge');
-      if (el) el.textContent = staffAccounts.length + 1;
-    }
-
-    function openStaffModal() {
-      if (!activeStaffUser || activeStaffUser.role !== 'SUPER_ADMIN') {
-        Swal.fire({ icon: 'warning', title: 'เฉพาะผู้ดูแลระบบหลัก', text: 'เฉพาะผู้ดูแลระบบหลักเท่านั้นที่สามารถจัดการสิทธิ์เจ้าหน้าที่ได้' });
-        return;
-      }
-      fetchStaffList();
-      renderStaffListTable();
-      const modal = document.getElementById('staff-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    function closeStaffModal() {
-      const modal = document.getElementById('staff-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function renderStaffListTable() {
-      const tbody = document.getElementById('staff-list-tbody');
-      if (!tbody) return;
-      const superRow = `
-        <tr class="bg-indigo-50/40">
-          <td class="p-3 font-bold text-indigo-950">👑 ผู้ดูแลระบบหลัก (บัญชีหลัก)</td>
-          <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">ผู้ดูแลระบบสูงสุด</span></td>
-          <td class="p-3 text-xs text-slate-400 italic">รหัสหลักของระบบ</td>
-          <td class="p-3 text-center text-xs text-slate-400">ค่าเริ่มต้น</td>
-        </tr>`;
-
-      const staffRows = staffAccounts.map(st => {
-        const isSuper = st.role === 'SUPER_ADMIN';
-        const roleBadge = isSuper
-          ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">ผู้ดูแลระบบ</span>`
-          : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">เจ้าหน้าที่ผู้ช่วย</span>`;
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-3 font-bold text-slate-800">${escapeHtml(st.name)}</td>
-            <td class="p-3">${roleBadge}</td>
-            <td class="p-3 font-mono text-xs font-bold text-slate-700">${escapeHtml(st.pass)}</td>
-            <td class="p-3 text-center">
-              <button onclick="removeStaffAccount('${escapeHtml(st.id)}')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">ลบสิทธิ์</button>
-            </td>
-          </tr>`;
-      }).join('');
-      tbody.innerHTML = superRow + staffRows;
-    }
-
-    document.getElementById('add-staff-form').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      const name = document.getElementById('st_name').value.trim();
-      const pass = document.getElementById('st_pass').value.trim();
-      const role = document.getElementById('st_role').value;
-      if (!name || !pass) return;
-
-      Swal.fire({ title: 'กำลังเพิ่มเจ้าหน้าที่...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      try {
-        const res = await apiPost({ action: "addStaff", authPassword: activeAuthPassword, payload: { name, pass, role } });
-        if (res.status !== "success") throw new Error(res.message);
-        document.getElementById('add-staff-form').reset();
-        await fetchStaffList();
-        Swal.fire({ icon: 'success', title: `เพิ่มสิทธิ์คุณ "${name}" สำเร็จ`, timer: 1400, showConfirmButton: false });
-      } catch (err) {
-        Swal.fire({ icon: 'error', title: 'เพิ่มเจ้าหน้าที่ไม่สำเร็จ', text: err.message });
-      }
-    });
-
-    async function removeStaffAccount(staffId) {
-      Swal.fire({ title: 'กำลังลบสิทธิ์...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-      try {
-        const res = await apiPost({ action: "deleteStaff", authPassword: activeAuthPassword, staffId });
-        if (res.status !== "success") throw new Error(res.message);
-        await fetchStaffList();
-        Swal.fire({ icon: 'success', title: 'ลบสิทธิ์เรียบร้อย', timer: 1200, showConfirmButton: false });
-      } catch (err) {
-        Swal.fire({ icon: 'error', title: 'ลบสิทธิ์ไม่สำเร็จ', text: err.message });
-      }
-    }
-
-    // --- 5.9 ฟังก์ชันเสริม (CSV, ธีม, พลุ, เสียง, QR Code, นำทาง) ---
     function exportToCSV() {
       if (allDonations.length === 0) {
         Swal.fire({ icon: 'info', title: 'ยังไม่มีข้อมูลสำหรับส่งออก' });
@@ -2331,101 +2352,89 @@
       }
       const headers = ['วัน-เวลาที่บันทึก', 'ประเภท', 'ชื่อเจ้าภาพ/ครูที่ปรึกษา', 'ระดับชั้น/กลุ่ม', 'จำนวนเงิน(บาท)', 'เบอร์โทรศัพท์', 'วันที่โอน', 'เวลาโอน', 'ที่อยู่/หมายเหตุ', 'สถานะ'];
       const rows = allDonations.map(d => [
-        d.timestampStr || '', d.type === 'ONLINE_TRANSFER' ? 'โอนเงินออนไลน์' : 'ยอดสายชั้น/ห้องเรียน',
-        d.donorName || '', d.classGroup || '', d.amount || 0, d.phone || '',
-        formatThaiDate(d.transferDate), formatThaiTime(d.transferTime), d.address || '',
+        d.timestampStr || '',
+        d.type === 'ONLINE_TRANSFER' ? 'โอนเงินออนไลน์' : 'ยอดสายชั้น/ห้องเรียน',
+        d.donorName || '',
+        d.classGroup || '',
+        d.amount || 0,
+        d.phone || '',
+        formatThaiDateOnly(d.transferDate) || '',
+        formatThaiTimeOnly(d.transferTime) || '',
+        d.address || '',
         d.status === 'PENDING' ? 'รอตรวจสอบ' : 'ยืนยันแล้ว'
       ]);
-      const csvContent = '\uFEFF' + [headers, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const csvContent = '\uFEFF' + [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `รายงานยอดผ้าป่า_โรงเรียนสระแก้ว_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `รายงานยอดผ้าป่า_โรงเรียนสระแก้ว_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    // --- 5.10 ระบบรายงานสรุปยอดบริจาครายห้อง (ดูตาราง, ส่งออก Excel CSV และ PDF) ---
-    function parseRoomSortKey(name) {
-      const str = String(name || '').trim();
-      const roomMatch = str.match(/ม\.\s*([1-6])\s*\/\s*(\d+)/);
-      if (roomMatch) {
-        return [1, parseInt(roomMatch[1], 10), parseInt(roomMatch[2], 10), str];
-      }
-      const levelMatch = str.match(/ม\.\s*([1-6])/);
-      if (levelMatch) {
-        return [1, parseInt(levelMatch[1], 10), 0, str];
-      }
-      return [2, 99, 99, str];
-    }
+    // --- 5.7.1 ระบบรายงานสรุปยอดบริจาครายห้อง (PDF & Excel CSV) ---
+    function getRoomSummaryData() {
+      const levelFilter = document.getElementById('report-level-filter')?.value || 'ALL';
+      const sortBy = document.getElementById('report-sort-by')?.value || 'ROOM';
+      const approvedList = allDonations.filter(d => d.status !== 'PENDING');
 
-    function getRoomSummaryData(levelFilter = 'ALL', sortBy = 'ROOM') {
-      const approved = allDonations.filter(d => d.status !== 'PENDING');
       const map = {};
-
-      approved.forEach(item => {
-        const groupName = (item.classGroup || 'ผู้มีจิตศรัทธาทั่วไป').trim();
-        if (!map[groupName]) {
-          map[groupName] = {
-            groupName,
-            count: 0,
-            classAmount: 0,
-            onlineAmount: 0,
-            totalAmount: 0
-          };
+      approvedList.forEach(item => {
+        const roomName = (item.classGroup || 'ผู้มีจิตศรัทธาทั่วไป').trim();
+        if (!map[roomName]) {
+          map[roomName] = { roomName, count: 0, classAmount: 0, onlineAmount: 0, totalAmount: 0 };
         }
         const amt = Number(item.amount) || 0;
-        map[groupName].count += 1;
-        map[groupName].totalAmount += amt;
+        map[roomName].count += 1;
+        map[roomName].totalAmount += amt;
         if (item.type === 'ONLINE_TRANSFER') {
-          map[groupName].onlineAmount += amt;
+          map[roomName].onlineAmount += amt;
         } else {
-          map[groupName].classAmount += amt;
+          map[roomName].classAmount += amt;
         }
       });
 
       let rows = Object.values(map);
 
-      // กรองตามระดับชั้น
-      if (levelFilter === 'OTHER') {
-        rows = rows.filter(r => !/ม\.\s*[1-6]/.test(r.groupName));
-      } else if (levelFilter !== 'ALL') {
-        const levelNum = levelFilter.replace('ม.', '');
-        const regex = new RegExp(`ม\\.\\s*${levelNum}(?!\\d)`);
-        rows = rows.filter(r => regex.test(r.groupName));
-      }
-
-      // เรียงลำดับข้อมูล
-      if (sortBy === 'AMOUNT_DESC') {
-        rows.sort((a, b) => b.totalAmount - a.totalAmount || a.groupName.localeCompare(b.groupName, 'th'));
-      } else {
-        rows.sort((a, b) => {
-          const ka = parseRoomSortKey(a.groupName);
-          const kb = parseRoomSortKey(b.groupName);
-          if (ka[0] !== kb[0]) return ka[0] - kb[0];
-          if (ka[1] !== kb[1]) return ka[1] - kb[1];
-          if (ka[2] !== kb[2]) return ka[2] - kb[2];
-          return ka[3].localeCompare(kb[3], 'th');
+      if (levelFilter !== 'ALL') {
+        rows = rows.filter(r => {
+          const isMLevel = /^สายชั้น\s*ม\.[1-6]|^ม\.[1-6](\/|\s|$)/.test(r.roomName);
+          if (levelFilter === 'OTHER') return !isMLevel;
+          return r.roomName.startsWith(levelFilter + '/') || r.roomName === levelFilter || r.roomName === `สายชั้น ${levelFilter}`;
         });
       }
 
-      const totals = rows.reduce((acc, r) => {
-        acc.count += r.count;
-        acc.classAmount += r.classAmount;
-        acc.onlineAmount += r.onlineAmount;
-        acc.totalAmount += r.totalAmount;
-        return acc;
-      }, { count: 0, classAmount: 0, onlineAmount: 0, totalAmount: 0 });
+      if (sortBy === 'AMOUNT_DESC') {
+        rows.sort((a, b) => b.totalAmount - a.totalAmount || a.roomName.localeCompare(b.roomName, 'th'));
+      } else {
+        rows.sort((a, b) => compareRoomNames(a.roomName, b.roomName));
+      }
 
-      return { rows, totals };
+      return rows;
+    }
+
+    function compareRoomNames(a, b) {
+      const parseRoom = (name) => {
+        const mRoom = name.match(/^ม\.([1-6])\/(\d+)/);
+        if (mRoom) return { group: 1, level: Number(mRoom[1]), room: Number(mRoom[2]), name };
+        const mGrade = name.match(/^(?:สายชั้น\s*)?ม\.([1-6])$/);
+        if (mGrade) return { group: 1, level: Number(mGrade[1]), room: 0, name };
+        return { group: 2, level: 99, room: 999, name };
+      };
+      const pa = parseRoom(a);
+      const pb = parseRoom(b);
+      if (pa.group !== pb.group) return pa.group - pb.group;
+      if (pa.level !== pb.level) return pa.level - pb.level;
+      if (pa.room !== pb.room) return pa.room - pb.room;
+      return pa.name.localeCompare(pb.name, 'th');
     }
 
     function openRoomReportModal() {
       const modal = document.getElementById('room-report-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      updateRoomReportExportUI();
+      updateRoomReportExportVisibility();
       renderRoomReportTable();
       lucide.createIcons();
     }
@@ -2437,71 +2446,74 @@
     }
 
     function renderRoomReportTable() {
-      const levelFilter = document.getElementById('report-level-filter')?.value || 'ALL';
-      const sortBy = document.getElementById('report-sort-by')?.value || 'ROOM';
-      const { rows, totals } = getRoomSummaryData(levelFilter, sortBy);
-
-      document.getElementById('report-kpi-rooms').textContent = rows.length.toLocaleString('th-TH');
-      document.getElementById('report-kpi-count').textContent = totals.count.toLocaleString('th-TH');
-      document.getElementById('report-kpi-total').textContent = formatTHB(totals.totalAmount);
-
+      const rows = getRoomSummaryData();
       const tbody = document.getElementById('room-report-tbody');
       const tfoot = document.getElementById('room-report-tfoot');
 
+      let sumCount = 0, sumClass = 0, sumOnline = 0, sumTotal = 0;
+      rows.forEach(r => {
+        sumCount += r.count;
+        sumClass += r.classAmount;
+        sumOnline += r.onlineAmount;
+        sumTotal += r.totalAmount;
+      });
+
+      document.getElementById('report-kpi-rooms').textContent = rows.length.toLocaleString('th-TH');
+      document.getElementById('report-kpi-count').textContent = sumCount.toLocaleString('th-TH');
+      document.getElementById('report-kpi-total').textContent = formatTHB(sumTotal);
+
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-10 text-center text-slate-400">ไม่พบข้อมูลยอดบริจาคในกลุ่มที่เลือก</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">ไม่พบข้อมูลยอดบริจาคในระดับชั้นที่เลือก</td></tr>`;
         tfoot.innerHTML = '';
         return;
       }
 
       tbody.innerHTML = rows.map((r, idx) => `
         <tr class="hover:bg-slate-50/90 transition">
-          <td class="p-3 text-center text-slate-500 font-numeric">${idx + 1}</td>
-          <td class="p-3 font-bold text-slate-800">${escapeHtml(r.groupName)}</td>
-          <td class="p-3 text-center font-numeric text-slate-600">${r.count.toLocaleString('th-TH')}</td>
-          <td class="p-3 text-right font-numeric text-slate-700">${Number(r.classAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-          <td class="p-3 text-right font-numeric text-amber-700">${Number(r.onlineAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-          <td class="p-3 text-right font-extrabold font-numeric text-emerald-700">${formatTHB(r.totalAmount)}</td>
+          <td class="p-3 text-center text-xs font-bold text-slate-500">${idx + 1}</td>
+          <td class="p-3 font-bold text-slate-800">${escapeHtml(r.roomName)}</td>
+          <td class="p-3 text-center text-xs font-semibold text-slate-600">${r.count.toLocaleString('th-TH')}</td>
+          <td class="p-3 text-right font-numeric text-slate-700">${formatTHB(r.classAmount)}</td>
+          <td class="p-3 text-right font-numeric text-amber-700">${formatTHB(r.onlineAmount)}</td>
+          <td class="p-3 text-right font-extrabold text-emerald-700 font-numeric">${formatTHB(r.totalAmount)}</td>
         </tr>
       `).join('');
 
       tfoot.innerHTML = `
         <tr>
-          <td colspan="2" class="p-3.5 text-right text-emerald-900">รวมทั้งหมด (${rows.length.toLocaleString('th-TH')} ห้อง/กลุ่ม)</td>
-          <td class="p-3.5 text-center font-numeric text-emerald-900">${totals.count.toLocaleString('th-TH')}</td>
-          <td class="p-3.5 text-right font-numeric text-slate-800">${Number(totals.classAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-          <td class="p-3.5 text-right font-numeric text-amber-800">${Number(totals.onlineAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-          <td class="p-3.5 text-right font-numeric text-emerald-700 text-base">${formatTHB(totals.totalAmount)}</td>
+          <td colspan="2" class="p-3.5 text-right text-sm">รวมทั้งหมด (${rows.length} ห้อง/กลุ่ม)</td>
+          <td class="p-3.5 text-center font-numeric">${sumCount.toLocaleString('th-TH')}</td>
+          <td class="p-3.5 text-right font-numeric">${formatTHB(sumClass)}</td>
+          <td class="p-3.5 text-right font-numeric text-amber-800">${formatTHB(sumOnline)}</td>
+          <td class="p-3.5 text-right font-numeric text-emerald-700 text-base">${formatTHB(sumTotal)}</td>
         </tr>
       `;
     }
 
     function exportRoomSummaryCSV() {
       if (!isAdminUnlocked || !activeStaffUser) {
-        Swal.fire({ icon: 'warning', title: 'จำกัดสิทธิ์การใช้งาน', text: 'การส่งออกไฟล์ Excel สำหรับเจ้าหน้าที่และ Admin เท่านั้น' });
+        Swal.fire({ icon: 'warning', title: 'สงวนสิทธิ์เฉพาะเจ้าหน้าที่และ Admin', text: 'กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนส่งออกรายงานครับ' });
         return;
       }
-      const levelFilter = document.getElementById('report-level-filter')?.value || 'ALL';
-      const sortBy = document.getElementById('report-sort-by')?.value || 'ROOM';
-      const { rows, totals } = getRoomSummaryData(levelFilter, sortBy);
-
+      const rows = getRoomSummaryData();
       if (rows.length === 0) {
-        Swal.fire({ icon: 'info', title: 'ไม่พบข้อมูลสำหรับส่งออก' });
+        Swal.fire({ icon: 'info', title: 'ไม่มีข้อมูลสำหรับส่งออก' });
         return;
       }
-
+      const filterLabel = document.getElementById('report-level-filter')?.value || 'ALL';
       const headers = ['ลำดับ', 'ระดับชั้น / ห้องเรียน', 'จำนวนรายการ', 'ยอดสายชั้น/เงินสด (บาท)', 'ยอดโอนออนไลน์ (บาท)', 'ยอดรวมสุทธิ (บาท)'];
-      const csvRows = rows.map((r, idx) => [
-        idx + 1,
-        r.groupName,
-        r.count,
-        r.classAmount.toFixed(2),
-        r.onlineAmount.toFixed(2),
-        r.totalAmount.toFixed(2)
-      ]);
-      csvRows.push(['', 'รวมทั้งหมด', totals.count, totals.classAmount.toFixed(2), totals.onlineAmount.toFixed(2), totals.totalAmount.toFixed(2)]);
+      let sumCount = 0, sumClass = 0, sumOnline = 0, sumTotal = 0;
 
-      const csvContent = '\uFEFF' + [headers, ...csvRows]
+      const dataRows = rows.map((r, idx) => {
+        sumCount += r.count;
+        sumClass += r.classAmount;
+        sumOnline += r.onlineAmount;
+        sumTotal += r.totalAmount;
+        return [idx + 1, r.roomName, r.count, r.classAmount.toFixed(2), r.onlineAmount.toFixed(2), r.totalAmount.toFixed(2)];
+      });
+      dataRows.push(['', 'รวมทั้งหมด', sumCount, sumClass.toFixed(2), sumOnline.toFixed(2), sumTotal.toFixed(2)]);
+
+      const csvContent = '\uFEFF' + [headers, ...dataRows]
         .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(','))
         .join('\n');
 
@@ -2509,175 +2521,179 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const suffix = levelFilter === 'ALL' ? 'ทุกห้อง' : levelFilter;
-      a.download = `รายงานสรุปยอดรายห้อง_${suffix}_โรงเรียนสระแก้ว_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `รายงานยอดผ้าป่ารายห้อง_${filterLabel}_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
     function exportRoomSummaryPDF() {
       if (!isAdminUnlocked || !activeStaffUser) {
-        Swal.fire({ icon: 'warning', title: 'จำกัดสิทธิ์การใช้งาน', text: 'การส่งออกไฟล์ PDF สำหรับเจ้าหน้าที่และ Admin เท่านั้น' });
+        Swal.fire({ icon: 'warning', title: 'สงวนสิทธิ์เฉพาะเจ้าหน้าที่และ Admin', text: 'กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนพิมพ์หรือส่งออก PDF ครับ' });
         return;
       }
-      const levelSelect = document.getElementById('report-level-filter');
-      const levelFilter = levelSelect?.value || 'ALL';
-      const levelLabel = levelSelect?.options[levelSelect.selectedIndex]?.text || 'ทุกระดับชั้น';
-      const sortBy = document.getElementById('report-sort-by')?.value || 'ROOM';
-      const { rows, totals } = getRoomSummaryData(levelFilter, sortBy);
-
+      const rows = getRoomSummaryData();
       if (rows.length === 0) {
-        Swal.fire({ icon: 'info', title: 'ไม่พบข้อมูลสำหรับสร้างรายงาน PDF' });
+        Swal.fire({ icon: 'info', title: 'ไม่มีข้อมูลสำหรับพิมพ์รายงาน PDF' });
         return;
       }
 
-      const now = new Date();
-      const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-      const printedDateThai = `${now.getDate()} ${thaiMonths[now.getMonth()]} ${now.getFullYear() + 543} เวลา ${now.toTimeString().slice(0, 5)} น.`;
+      const levelSelect = document.getElementById('report-level-filter');
+      const filterText = levelSelect ? levelSelect.options[levelSelect.selectedIndex].text.replace(/^[^\s]+\s*/, '') : 'ทุกระดับชั้น';
+      const nowThai = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })
+        + ' เวลา ' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
 
-      const tableRowsHtml = rows.map((r, idx) => `
-        <tr>
-          <td style="text-align:center;">${idx + 1}</td>
-          <td style="font-weight:600;">${escapeHtml(r.groupName)}</td>
-          <td style="text-align:center;">${r.count.toLocaleString('th-TH')}</td>
-          <td style="text-align:right;">${Number(r.classAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-          <td style="text-align:right;">${Number(r.onlineAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-          <td style="text-align:right; font-weight:700; color:#047857;">${Number(r.totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-        </tr>
-      `).join('');
+      let sumCount = 0, sumClass = 0, sumOnline = 0, sumTotal = 0;
+      const trHtml = rows.map((r, idx) => {
+        sumCount += r.count;
+        sumClass += r.classAmount;
+        sumOnline += r.onlineAmount;
+        sumTotal += r.totalAmount;
+        return `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td style="font-weight:600;">${escapeHtml(r.roomName)}</td>
+            <td style="text-align:center;">${r.count.toLocaleString('th-TH')}</td>
+            <td style="text-align:right;">${r.classAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td style="text-align:right;">${r.onlineAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td style="text-align:right; font-weight:700; color:#047857;">${r.totalAmount.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          </tr>`;
+      }).join('');
 
-      const printWindow = window.open('', '_blank', 'width=960,height=800');
-      if (!printWindow) {
-        Swal.fire({ icon: 'warning', title: 'เบราว์เซอร์บล็อกหน้าต่างพิมพ์', text: 'กรุณาอนุญาต Pop-up เพื่อเปิดหน้าต่างบันทึก PDF' });
+      const printWin = window.open('', '_blank', 'width=900,height=700');
+      if (!printWin) {
+        Swal.fire({ icon: 'warning', title: 'เบราว์เซอร์บล็อกหน้าต่างพิมพ์', text: 'กรุณาอนุญาต Pop-up เพื่อพิมพ์หรือบันทึกเป็น PDF ครับ' });
         return;
       }
 
-      printWindow.document.write(`
+      printWin.document.write(`
         <!DOCTYPE html>
         <html lang="th">
         <head>
           <meta charset="UTF-8">
-          <title>รายงานสรุปยอดบริจาครายห้อง - ผ้าป่าโรงเรียนสระแก้ว</title>
-          <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+          <title>รายงานสรุปยอดบริจาคผ้าป่ารายห้อง - โรงเรียนสระแก้ว</title>
+          <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
           <style>
             @page { size: A4 portrait; margin: 15mm; }
-            body { font-family: 'Sarabun', sans-serif; color: #1e293b; margin: 0; padding: 20px; background: #fff; }
-            .no-print { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px dashed #cbd5e1; }
-            .btn { padding: 8px 16px; border-radius: 8px; border: none; font-family: 'Sarabun', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
-            .btn-print { background: #e11d48; color: #fff; }
-            .btn-close { background: #e2e8f0; color: #334155; }
-            .header { text-align: center; margin-bottom: 18px; }
+            body { font-family: 'Sarabun', sans-serif; color: #1e293b; margin: 0; padding: 0; font-size: 13px; }
+            .header { text-align: center; margin-bottom: 16px; border-bottom: 2px solid #10b981; padding-bottom: 12px; }
             .header img { height: 64px; margin-bottom: 6px; }
-            .header h1 { font-size: 20px; font-weight: 800; margin: 0; color: #0f172a; }
-            .header h2 { font-size: 15px; font-weight: 700; margin: 4px 0; color: #047857; }
-            .meta { font-size: 12px; color: #475569; margin-top: 6px; }
-            .summary-box { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-            .kpi { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; text-align: center; background: #f8fafc; }
-            .kpi-label { font-size: 11px; color: #64748b; }
-            .kpi-val { font-size: 16px; font-weight: 800; color: #0f172a; }
-            table { width: 100%; border-collapse: collapse; font-size: 13px; }
-            th, td { border: 1px solid #cbd5e1; padding: 7px 10px; }
-            th { background: #f1f5f9; font-weight: 700; color: #0f172a; }
-            tbody tr:nth-child(even) { background: #f8fafc; }
-            tfoot td { background: #ecfdf5; font-weight: 800; font-size: 14px; border-top: 2px solid #10b981; }
-            .signatures { display: flex; justify-content: space-between; margin-top: 36px; page-break-inside: avoid; font-size: 13px; }
-            .sig-box { width: 44%; text-align: center; }
-            .sig-line { margin-top: 34px; border-bottom: 1px dotted #475569; width: 80%; margin-left: auto; margin-right: auto; }
-            @media print {
-              body { padding: 0; }
-              .no-print { display: none !important; }
-            }
+            .header h1 { margin: 0; font-size: 19px; color: #0f172a; }
+            .header p { margin: 3px 0 0; font-size: 13px; color: #475569; }
+            .meta { display: flex; justify-content: space-between; font-size: 12px; color: #475569; margin-bottom: 12px; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+            th, td { border: 1px solid #cbd5e1; padding: 7px 9px; }
+            th { background-color: #f1f5f9; font-weight: 700; color: #0f172a; }
+            tr:nth-child(even) td { background-color: #f8fafc; }
+            tfoot td { background-color: #ecfdf5 !important; font-weight: 700; border-top: 2px solid #10b981; }
+            .sign-area { display: flex; justify-content: space-around; margin-top: 32px; page-break-inside: avoid; }
+            .sign-box { text-align: center; width: 40%; font-size: 12.5px; }
+            .sign-line { border-bottom: 1px dotted #64748b; height: 28px; margin-bottom: 6px; }
+            .no-print { text-align: right; margin-bottom: 12px; }
+            .btn-print { background: #e11d48; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-family: 'Sarabun', sans-serif; font-weight: 700; cursor: pointer; }
+            @media print { .no-print { display: none; } }
           </style>
         </head>
         <body>
           <div class="no-print">
-            <button class="btn btn-print" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
-            <button class="btn btn-close" onclick="window.close()">ปิดหน้าต่าง</button>
+            <button class="btn-print" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
           </div>
-
           <div class="header">
             <img src="https://img2.pic.in.th/pic/sakaeo-logo-01e069aaa713786278.png" alt="Logo">
-            <h1>รายงานสรุปยอดบริจาคผ้าป่าเพื่อการศึกษา โรงเรียนสระแก้ว</h1>
-            <h2>แยกตามระดับชั้น / ห้องเรียน (${escapeHtml(levelLabel.replace(/^[^\u0E00-\u0E7F]+/, ''))})</h2>
-            <div class="meta">ข้อมูล ณ วันที่ ${printedDateThai} • นับเฉพาะรายการที่ยืนยันยอดแล้ว</div>
+            <h1>รายงานสรุปยอดบริจาคผ้าป่าเพื่อการศึกษา แยกตามห้องเรียน / ระดับชั้น</h1>
+            <p>โรงเรียนสระแก้ว • เพื่อฟื้นฟูและสร้างโอกาสทางการศึกษา (จากสายน้ำ...สู่สายธารแห่งโอกาส)</p>
           </div>
-
-          <div class="summary-box">
-            <div class="kpi">
-              <div class="kpi-label">จำนวนห้อง / กลุ่ม</div>
-              <div class="kpi-val">${rows.length.toLocaleString('th-TH')} ห้อง/กลุ่ม</div>
-            </div>
-            <div class="kpi">
-              <div class="kpi-label">จำนวนรายการทั้งหมด</div>
-              <div class="kpi-val">${totals.count.toLocaleString('th-TH')} รายการ</div>
-            </div>
-            <div class="kpi" style="background:#ecfdf5; border-color:#6ee7b7;">
-              <div class="kpi-label" style="color:#065f46;">ยอดบริจาครวมสุทธิ</div>
-              <div class="kpi-val" style="color:#047857;">${formatTHB(totals.totalAmount)}</div>
-            </div>
+          <div class="meta">
+            <span><strong>ขอบเขตข้อมูล:</strong> ${escapeHtml(filterText)}</span>
+            <span><strong>ข้อมูล ณ วันที่:</strong> ${escapeHtml(nowThai)}</span>
           </div>
-
           <table>
             <thead>
               <tr>
-                <th style="width:48px; text-align:center;">ลำดับ</th>
-                <th style="text-align:left;">ระดับชั้น / ห้องเรียน</th>
-                <th style="width:72px; text-align:center;">รายการ</th>
+                <th style="width:45px; text-align:center;">ลำดับ</th>
+                <th>ระดับชั้น / ห้องเรียน</th>
+                <th style="width:65px; text-align:center;">รายการ</th>
                 <th style="width:115px; text-align:right;">สายชั้น/เงินสด (บาท)</th>
                 <th style="width:115px; text-align:right;">โอนออนไลน์ (บาท)</th>
                 <th style="width:125px; text-align:right;">ยอดรวมสุทธิ (บาท)</th>
               </tr>
             </thead>
-            <tbody>
-              ${tableRowsHtml}
-            </tbody>
+            <tbody>${trHtml}</tbody>
             <tfoot>
               <tr>
-                <td colspan="2" style="text-align:right;">รวมทั้งหมด (${rows.length.toLocaleString('th-TH')} ห้อง/กลุ่ม)</td>
-                <td style="text-align:center;">${totals.count.toLocaleString('th-TH')}</td>
-                <td style="text-align:right;">${Number(totals.classAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-                <td style="text-align:right;">${Number(totals.onlineAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
-                <td style="text-align:right; color:#047857;">${Number(totals.totalAmount).toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+                <td colspan="2" style="text-align:right;">รวมทั้งหมด (${rows.length} ห้อง/กลุ่ม)</td>
+                <td style="text-align:center;">${sumCount.toLocaleString('th-TH')}</td>
+                <td style="text-align:right;">${sumClass.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td style="text-align:right;">${sumOnline.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td style="text-align:right; color:#047857; font-size:14px;">${sumTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
               </tr>
             </tfoot>
           </table>
-
-          <div class="signatures">
-            <div class="sig-box">
-              <div>ลงชื่อผู้จัดทำรายงาน</div>
-              <div class="sig-line"></div>
-              <div style="margin-top:6px;">( .......................................................... )</div>
-              <div style="margin-top:2px; color:#64748b;">เจ้าหน้าที่การเงิน / ผู้บันทึกข้อมูล</div>
+          <div class="sign-area">
+            <div class="sign-box">
+              <div class="sign-line"></div>
+              <div>( .................................................... )</div>
+              <div>ผู้จัดทำรายงาน</div>
             </div>
-            <div class="sig-box">
-              <div>ลงชื่อผู้ตรวจสอบ</div>
-              <div class="sig-line"></div>
-              <div style="margin-top:6px;">( .......................................................... )</div>
-              <div style="margin-top:2px; color:#64748b;">หัวหน้างานการเงิน / คณะกรรมการผ้าป่า</div>
+            <div class="sign-box">
+              <div class="sign-line"></div>
+              <div>( .................................................... )</div>
+              <div>ผู้ตรวจสอบ / หัวหน้างานการเงิน</div>
             </div>
           </div>
-
           <script>
-            window.onload = function() {
-              setTimeout(function() { window.print(); }, 500);
-            };
+            window.onload = function() { setTimeout(function() { window.print(); }, 400); };
           <\/script>
         </body>
         </html>
       `);
-      printWindow.document.close();
+      printWin.document.close();
+    }
+
+    // --- 5.8 ลูกเล่น UI, การนำทาง และ Utilities ---
+    function switchTab(tabName) {
+      ['dashboard', 'transfer', 'teacher', 'admin'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== tabName);
+        const btn = document.getElementById(`tab-btn-${v}`);
+        if (btn) {
+          btn.className = v === tabName
+            ? "nav-btn flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm border border-emerald-100"
+            : "nav-btn flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:bg-white/60 hover:text-slate-900 border border-transparent";
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
+
+    function toggleTVMode() {
+      document.body.classList.toggle('tv-mode');
+      const isTV = document.body.classList.contains('tv-mode');
+      document.getElementById('tv-mode-label').textContent = isTV ? 'ออกจากเต็มจอ' : 'จอโปรเจคเตอร์';
     }
 
     function cycleTheme() {
       currentThemeIdx = (currentThemeIdx + 1) % 3;
       document.body.classList.remove('theme-midnight', 'theme-sapphire');
-      const icons = ['🌿', '🌙', '💎'];
-      const labels = ['ธีมมรกต', 'ธีมมิดไนท์', 'ธีมแซฟไฟร์'];
-      if (currentThemeIdx === 1) document.body.classList.add('theme-midnight');
-      if (currentThemeIdx === 2) document.body.classList.add('theme-sapphire');
-      document.getElementById('theme-icon').textContent = icons[currentThemeIdx];
-      document.getElementById('mob-theme-icon').textContent = icons[currentThemeIdx];
-      document.getElementById('theme-label').textContent = labels[currentThemeIdx];
+      const iconEl = document.getElementById('theme-icon');
+      const mobIconEl = document.getElementById('mob-theme-icon');
+      const labelEl = document.getElementById('theme-label');
+
+      if (currentThemeIdx === 1) {
+        document.body.classList.add('theme-midnight');
+        if (iconEl) iconEl.textContent = '🌙';
+        if (mobIconEl) mobIconEl.textContent = '🌙';
+        if (labelEl) labelEl.textContent = 'ธีมมิดไนท์';
+      } else if (currentThemeIdx === 2) {
+        document.body.classList.add('theme-sapphire');
+        if (iconEl) iconEl.textContent = '💎';
+        if (mobIconEl) mobIconEl.textContent = '💎';
+        if (labelEl) labelEl.textContent = 'ธีมแซฟไฟร์';
+      } else {
+        if (iconEl) iconEl.textContent = '🌿';
+        if (mobIconEl) mobIconEl.textContent = '🌿';
+        if (labelEl) labelEl.textContent = 'ธีมมรกต';
+      }
     }
 
     function triggerCelebrationConfetti() {
@@ -2688,7 +2704,8 @@
 
     function sendSadhuReaction() {
       sadhuCount++;
-      document.getElementById('sadhu-counter').textContent = sadhuCount.toLocaleString('th-TH');
+      const counterEl = document.getElementById('sadhu-counter');
+      if (counterEl) counterEl.textContent = sadhuCount.toLocaleString('th-TH');
       const symbols = ['🙏', '✨', '🪷', '💛', '🌟'];
       const el = document.createElement('div');
       el.className = 'floating-reaction';
@@ -2700,14 +2717,16 @@
 
     function toggleSoundEffect() {
       isSoundEnabled = !isSoundEnabled;
-      document.getElementById('sound-label').textContent = isSoundEnabled ? 'เสียงแจ้งเตือน: เปิด' : 'เสียงแจ้งเตือน: ปิด';
+      const label = document.getElementById('sound-label');
+      if (label) label.textContent = isSoundEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
       if (isSoundEnabled) playAuspiciousChime();
     }
 
     function playAuspiciousChime() {
       if (!isSoundEnabled) return;
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
         [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
@@ -2723,35 +2742,12 @@
       } catch (e) {}
     }
 
-    function switchTab(tabName) {
-      ['dashboard', 'transfer', 'teacher', 'admin'].forEach(v => {
-        document.getElementById(`view-${v}`)?.classList.toggle('hidden', v !== tabName);
-        const btn = document.getElementById(`tab-btn-${v}`);
-        if (btn) {
-          btn.className = v === tabName
-            ? "nav-btn flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm border border-emerald-100"
-            : "nav-btn flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:bg-white/60 hover:text-slate-900 border border-transparent";
-        }
-      });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function toggleMobileMenu() {
-      document.getElementById('mobile-menu').classList.toggle('hidden');
-    }
-
-    function toggleTVMode() {
-      document.body.classList.toggle('tv-mode');
-      document.getElementById('tv-mode-label').textContent = document.body.classList.contains('tv-mode') ? 'ออกจากโหมดเต็มจอ' : 'โหมดขึ้นจอโปรเจคเตอร์';
-    }
-
     function applyClassPreset() {
       const level = document.getElementById('tc_level_preset').value;
       const roomSelect = document.getElementById('tc_room_select');
       const roomContainer = document.getElementById('tc_room_container');
       const classInput = document.getElementById('tc_class');
       const isSecondary = ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'].includes(level);
-
       if (isSecondary) {
         roomContainer.classList.remove('hidden');
         roomSelect.required = true;
@@ -2767,116 +2763,109 @@
 
     function handleTransferGroupChange() {
       const group = document.getElementById('tr_group').value;
+      const roomWrapper = document.getElementById('tr_room_wrapper');
       const isSecondary = ['ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'].includes(group);
-      document.getElementById('tr_room_wrapper').classList.toggle('hidden', !isSecondary);
+      roomWrapper.classList.toggle('hidden', !isSecondary);
     }
 
     function copyBankAccount() {
-      navigator.clipboard.writeText("2363201361").then(() => {
-        Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'คัดลอกเลขบัญชี 236-3-20136-1 แล้ว', showConfirmButton: false, timer: 1800 });
-      });
+      const acc = "2363201361";
+      const temp = document.createElement('textarea');
+      temp.value = acc;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'คัดลอกเลขบัญชี 236-3-20136-1 แล้ว', showConfirmButton: false, timer: 1800 });
     }
 
     function showQrCode() {
-      const qrUrl = 'https://lh3.googleusercontent.com/d/11SKVWqF2E-ReS6NA57da7c6Ikc0mmD8T';
       Swal.fire({
         title: 'สแกน QR Code',
         text: 'บัญชี ธ.กรุงไทย โรงเรียนสระแก้ว (ผ้าป่าเพื่อการศึกษา)',
-        imageUrl: qrUrl,
+        imageUrl: 'https://lh3.googleusercontent.com/d/11SKVWqF2E-ReS6NA57da7c6Ikc0mmD8T',
         imageWidth: 300,
         imageHeight: 300,
         imageAlt: 'QR Code บัญชีโรงเรียน',
         showDenyButton: true,
         confirmButtonText: 'ปิด',
         confirmButtonColor: '#64748b',
-        denyButtonText: '📥 บันทึกรูปลงเครื่อง',
+        denyButtonText: '📥 เปิดรูป QR เต็มจอ',
         denyButtonColor: '#10b981',
         reverseButtons: true,
         customClass: { image: 'rounded-xl border border-slate-200 shadow-sm object-contain' }
-      }).then(async (result) => {
+      }).then((result) => {
         if (result.isDenied) {
-          try {
-            const response = await fetch(qrUrl);
-            const blob = await response.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'QR_Phapa_Sakaeo.png';
-            a.click();
-            window.URL.revokeObjectURL(url);
-          } catch (e) {
-            window.open(qrUrl, '_blank');
-          }
+          window.open('https://lh3.googleusercontent.com/d/11SKVWqF2E-ReS6NA57da7c6Ikc0mmD8T', '_blank');
         }
       });
     }
 
     function setDefaultTransferDateTime() {
       const now = new Date();
-      document.getElementById('tr_date').valueAsDate = now;
-      document.getElementById('tr_time').value = now.toTimeString().slice(0, 5);
+      const dateInput = document.getElementById('tr_date');
+      const timeInput = document.getElementById('tr_time');
+      if (dateInput) dateInput.valueAsDate = now;
+      if (timeInput) timeInput.value = now.toTimeString().slice(0, 5);
     }
 
-    function formatTHB(num) {
-      return Number(num || 0).toLocaleString('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 2 });
-    }
-
-    function formatThaiDate(val) {
-      if (!val || String(val).trim() === '' || String(val).trim() === '-') return '-';
-      const str = String(val).trim();
-      const thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-      const engMonths = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
-
-      // 1. รูปแบบ YYYY-MM-DD (เช่น 2026-12-23)
+    function formatThaiDateOnly(dateVal) {
+      if (!dateVal || dateVal === '-') return '';
+      const str = String(dateVal).trim();
+      const thaiMonths = [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ];
       const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (isoMatch) {
         const y = parseInt(isoMatch[1], 10);
         const m = parseInt(isoMatch[2], 10) - 1;
         const d = parseInt(isoMatch[3], 10);
-        if (m >= 0 && m <= 11) return `${d} ${thaiMonths[m]} ${y < 2400 ? y + 543 : y}`;
+        if (m >= 0 && m <= 11) {
+          const beYear = y > 2400 ? y : y + 543;
+          return `${d} ${thaiMonths[m]} ${beYear}`;
+        }
       }
-
-      // 2. รูปแบบ DD/MM/YYYY (เช่น 23/12/2026)
       const dmyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (dmyMatch) {
         const d = parseInt(dmyMatch[1], 10);
         const m = parseInt(dmyMatch[2], 10) - 1;
         const y = parseInt(dmyMatch[3], 10);
-        if (m >= 0 && m <= 11) return `${d} ${thaiMonths[m]} ${y < 2400 ? y + 543 : y}`;
+        if (m >= 0 && m <= 11) {
+          const beYear = y > 2400 ? y : y + 543;
+          return `${d} ${thaiMonths[m]} ${beYear}`;
+        }
       }
-
-      // 3. รูปแบบ Date String จาก Google Sheets (เช่น Wed Dec 23 2026 00:00:00 GMT+0700 ...)
-      const gsMatch = str.match(/([A-Z][a-z]{2})\s+(\d{1,2})\s+(\d{4})/);
-      if (gsMatch && engMonths[gsMatch[1]] !== undefined) {
-        const m = engMonths[gsMatch[1]];
-        const d = parseInt(gsMatch[2], 10);
-        const y = parseInt(gsMatch[3], 10);
-        return `${d} ${thaiMonths[m]} ${y < 2400 ? y + 543 : y}`;
-      }
-
-      // 4. กรณีรูปแบบอื่น ให้ลองแปลงด้วย Date ปกติ
       const cleaned = str.replace(/\s*\([^)]*\)\s*$/, '');
       const parsed = new Date(cleaned);
       if (!isNaN(parsed.getTime())) {
-        return `${parsed.getDate()} ${thaiMonths[parsed.getMonth()]} ${parsed.getFullYear() + 543}`;
+        const beYear = parsed.getFullYear() > 2400 ? parsed.getFullYear() : parsed.getFullYear() + 543;
+        return `${parsed.getDate()} ${thaiMonths[parsed.getMonth()]} ${beYear}`;
       }
-
       return str;
     }
 
-    function formatThaiTime(val) {
-      if (!val || String(val).trim() === '' || String(val).trim() === '-') return '-';
-      const str = String(val).trim();
-
-      // ดึงชั่วโมง:นาที โดยตรง (รองรับทั้ง "11:10" และ "Sat Dec 30 1899 11:10:00 GMT+0642 ...")
-      const timeMatch = str.match(/(\d{1,2}):(\d{2})/);
-      if (timeMatch) {
-        const hh = timeMatch[1].padStart(2, '0');
-        const mm = timeMatch[2].padStart(2, '0');
-        return `${hh}:${mm}`;
+    function formatThaiTimeOnly(timeVal) {
+      if (!timeVal || timeVal === '-') return '';
+      const str = String(timeVal).trim();
+      const match = str.match(/(\d{1,2}):(\d{2})/);
+      if (match) {
+        return `${match[1].padStart(2, '0')}:${match[2]}`;
       }
-
       return str;
+    }
+
+    function formatThaiTransferDateTime(dateVal, timeVal) {
+      const dateStr = formatThaiDateOnly(dateVal);
+      const timeStr = formatThaiTimeOnly(timeVal);
+      if (dateStr && timeStr) return `${dateStr} เวลา ${timeStr} น.`;
+      if (dateStr) return dateStr;
+      if (timeStr) return `เวลา ${timeStr} น.`;
+      return '';
+    }
+
+    function formatTHB(num) {
+      return Number(num || 0).toLocaleString('th-TH', { style: 'currency', currency: 'THB', minimumFractionDigits: 2 });
     }
 
     function animateCurrencyValue(elementId, start, end, duration) {
@@ -2902,10 +2891,7 @@
           img.onload = () => {
             const canvas = document.createElement('canvas');
             let width = img.width, height = img.height;
-            if (width > maxWidth) {
-              height = Math.round((height * maxWidth) / width);
-              width = maxWidth;
-            }
+            if (width > maxWidth) { height = Math.round((height * maxWidth) / width); width = maxWidth; }
             canvas.width = width;
             canvas.height = height;
             canvas.getContext('2d').drawImage(img, 0, 0, width, height);
@@ -2919,169 +2905,178 @@
       });
     }
 
-    // สร้างค่าแฮช SHA-256 (Hex) จากข้อความหรือไฟล์สำหรับป้องกันสลิปซ้ำ
-    async function sha256Hex(input) {
-      const data = typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input);
+    // --- 5.9 ฟังก์ชันสแกน Mini-QR, แฮชป้องกันสลิปซ้ำ และ OCR ตรวจบัญชีปลายทาง + ยอดเงิน ---
+    function validateThaiBankSlipQr(qrText) {
+      if (!qrText || typeof qrText !== 'string') {
+        return {
+          valid: false,
+          title: 'ไม่ใช่รูปสลิปโอนเงิน!',
+          message: 'ไม่พบ QR Code ตรวจสอบสลิปธนาคารในรูปภาพนี้<br>กรุณาแนบเฉพาะ<b>รูปสลิปโอนเงินจริงจากแอปธนาคาร</b>ที่คมชัด (ไม่เบลอและไม่ครอป QR Code ทิ้ง)'
+        };
+      }
+      const raw = qrText.trim();
+      if (/^000201/.test(raw)) {
+        return {
+          valid: false,
+          title: 'นี่คือ QR Code สำหรับรับเงิน ไม่ใช่สลิปโอนเงิน!',
+          message: 'ท่านอาจเผลอแนบรูป QR Code รับเงินของโรงเรียนหรือพร้อมเพย์<br>กรุณาแนบ<b>สลิปหลักฐานหลังโอนเงินสำเร็จ</b>แทนครับ'
+        };
+      }
+      const isBotMiniQr = raw.includes('0006000001') && raw.includes('5102TH') && raw.length >= 35;
+      if (!isBotMiniQr) {
+        return {
+          valid: false,
+          title: 'รูปภาพนี้ไม่ใช่สลิปโอนเงินธนาคาร!',
+          message: 'QR Code ในรูปภาพไม่ตรงกับมาตรฐานสลิปธนาคารแห่งประเทศไทย<br>กรุณาแนบเฉพาะ<b>สลิปโอนเงินจริงจากแอปธนาคาร</b>เท่านั้น'
+        };
+      }
+      const bankCodeMatch = raw.match(/00060000010103(\d{3})/);
+      const bankNames = {
+        '002': 'ธนาคารกรุงเทพ', '004': 'ธนาคารกสิกรไทย', '006': 'ธนาคารกรุงไทย',
+        '011': 'ธนาคารทหารไทยธนชาต (ttb)', '014': 'ธนาคารไทยพาณิชย์', '022': 'ธนาคารซีไอเอ็มบี ไทย',
+        '024': 'ธนาคารยูโอบี', '025': 'ธนาคารกรุงศรีอยุธยา', '030': 'ธนาคารออมสิน',
+        '033': 'ธนาคารอาคารสงเคราะห์', '034': 'ธ.ก.ส.', '065': 'ธนาคารธนชาต',
+        '066': 'ธนาคารอิสลามฯ', '067': 'ธนาคารทิสโก้', '069': 'ธนาคารเกียรตินาคินภัทร',
+        '073': 'ธนาคารแลนด์ แอนด์ เฮ้าส์'
+      };
+      const bankCode = bankCodeMatch ? bankCodeMatch[1] : '';
+      const bankName = bankNames[bankCode] || 'ธนาคารในประเทศไทย';
+      return { valid: true, bankName };
+    }
+
+    async function computeTextSha256(text) {
+      const data = new TextEncoder().encode(String(text));
       const hashBuffer = await crypto.subtle.digest('SHA-256', data);
       return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    // สแกน Mini-QR Code จากไฟล์รูปสลิป (ลองทั้งภาพเต็ม, ครึ่งล่าง และมุมขวาล่างเพื่อความแม่นยำสูงสุด)
-    function scanSlipQrFromFile(file) {
-      return new Promise((resolve, reject) => {
-        if (typeof jsQR !== 'function') {
-          reject(new Error('ระบบสแกน QR Code ยังโหลดไม่เสร็จ กรุณารีเฟรชหน้าเว็บ'));
-          return;
-        }
+    async function computeFileSha256(file) {
+      const buffer = await file.arrayBuffer();
+      const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function scanQrCodeFromFile(file) {
+      return new Promise((resolve) => {
+        if (typeof jsQR !== 'function') { resolve(''); return; }
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
           img.onload = () => {
-            const maxDim = 1500;
-            let w = img.width, h = img.height;
-            if (Math.max(w, h) > maxDim) {
-              const scale = maxDim / Math.max(w, h);
-              w = Math.round(w * scale);
-              h = Math.round(h * scale);
-            }
-
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d', { willReadFrequently: true });
-            ctx.drawImage(img, 0, 0, w, h);
-
-            // พื้นที่สแกน 3 ระดับ: เต็มภาพ -> ครึ่งล่าง -> มุมขวาล่าง (ตำแหน่งปกติของ Mini-QR สลิปธนาคารไทย)
-            const regions = [
-              { x: 0, y: 0, rw: w, rh: h },
-              { x: 0, y: Math.floor(h * 0.45), rw: w, rh: Math.ceil(h * 0.55) },
-              { x: Math.floor(w * 0.45), y: Math.floor(h * 0.45), rw: Math.ceil(w * 0.55), rh: Math.ceil(h * 0.55) }
-            ];
-
-            for (const r of regions) {
-              if (r.rw <= 0 || r.rh <= 0) continue;
-              const imgData = ctx.getImageData(r.x, r.y, r.rw, r.rh);
-              const decoded = jsQR(imgData.data, r.rw, r.rh, { inversionAttempts: "attemptBoth" });
-              if (decoded && decoded.data) {
-                resolve(decoded.data);
-                return;
-              }
-            }
-            resolve(null);
+            try {
+              const tryDecode = (maxDim) => {
+                let w = img.width, h = img.height;
+                if (Math.max(w, h) > maxDim) {
+                  const scale = maxDim / Math.max(w, h);
+                  w = Math.round(w * scale);
+                  h = Math.round(h * scale);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const code = jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+                return code && code.data ? code.data : '';
+              };
+              resolve(tryDecode(1200) || tryDecode(800) || '');
+            } catch (e) { resolve(''); }
           };
-          img.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพนี้ได้'));
+          img.onerror = () => resolve('');
           img.src = ev.target.result;
         };
-        reader.onerror = () => reject(new Error('อ่านไฟล์ไม่สำเร็จ'));
+        reader.onerror = () => resolve('');
         reader.readAsDataURL(file);
       });
     }
 
-    // ตรวจสอบโครงสร้าง Mini-QR มาตรฐานสลิปธนาคารแห่งประเทศไทย (BOT e-Slip Verification)
-    function validateThaiBankSlipQR(qrText) {
-      const data = String(qrText || '').trim();
-      if (!data || data.length < 35) {
-        return { valid: false, reason: 'QR Code ในรูปภาพนี้ไม่ตรงตามมาตรฐานสลิปโอนเงินของธนาคาร' };
+    function renderSlipForOcr(img, invertColors) {
+      const maxDim = 1200;
+      let w = img.width, h = img.height;
+      if (Math.max(w, h) > maxDim) {
+        const scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
       }
-      if (/^https?:\/\//i.test(data)) {
-        return { valid: false, reason: 'QR Code ในรูปเป็นลิงก์เว็บไซต์ ไม่ใช่สลิปโอนเงินจากธนาคาร' };
-      }
-      if (data.startsWith('000201')) {
-        return { valid: false, reason: 'รูปนี้เป็น QR Code สำหรับรับโอนเงิน (PromptPay) ไม่ใช่สลิปหลักฐานการโอนเงิน' };
-      }
-
-      // มาตรฐาน BOT e-Slip: มี AID "0006000001" และรหัสประเทศ "5102TH"
-      const hasBotAid = data.includes('0006000001');
-      const hasThaiCountry = data.includes('5102TH');
-      if (!hasBotAid || !hasThaiCountry) {
-        return { valid: false, reason: 'ไม่พบรหัสยืนยันสลิปธนาคารไทยในรูปภาพนี้ กรุณาแนบเฉพาะสลิปโอนเงินจริงจากแอปธนาคาร' };
-      }
-
-      const bankNames = {
-        '002': 'ธนาคารกรุงเทพ',
-        '004': 'ธนาคารกสิกรไทย',
-        '006': 'ธนาคารกรุงไทย',
-        '011': 'ธนาคารทหารไทยธนชาต (ttb)',
-        '014': 'ธนาคารไทยพาณิชย์',
-        '022': 'ธนาคารซีไอเอ็มบี ไทย',
-        '024': 'ธนาคารยูโอบี',
-        '025': 'ธนาคารกรุงศรีอยุธยา',
-        '030': 'ธนาคารออมสิน',
-        '033': 'ธนาคารอาคารสงเคราะห์',
-        '034': 'ธ.ก.ส.',
-        '066': 'ธนาคารอิสลามฯ',
-        '067': 'ธนาคารทิสโก้',
-        '069': 'ธนาคารเกียรตินาคินภัทร',
-        '070': 'ธนาคารไอซีบีซี (ไทย)',
-        '071': 'ธนาคารไทยเครดิต',
-        '073': 'ธนาคารแลนด์ แอนด์ เฮ้าส์'
-      };
-
-      const bankMatch = data.match(/00060000010103(\d{3})/);
-      const bankCode = bankMatch ? bankMatch[1] : '';
-      const bankName = bankNames[bankCode] || 'ธนาคารในประเทศไทย';
-
-      return { valid: true, bankCode, bankName };
-    }
-
-    // สร้างภาพขาวดำคอนทราสต์สูงสำหรับ OCR อ่านตัวเลขบนสลิป (รองรับทั้งธีมสว่างและธีมมืด)
-    function renderSlipForOcr(img, invertColors = false) {
-      const targetWidth = Math.min(1400, Math.max(900, img.width));
-      const scale = targetWidth / img.width;
-      const w = Math.round(img.width * scale);
-      const h = Math.round(img.height * scale);
-
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, w, h);
-
-      const imgData = ctx.getImageData(0, 0, w, h);
-      const d = imgData.data;
-      for (let i = 0; i < d.length; i += 4) {
-        let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        let gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
         if (invertColors) gray = 255 - gray;
-        // เพิ่มคอนทราสต์ให้ตัวเลขคมชัดขึ้น
-        gray = gray < 145 ? Math.max(0, gray * 0.65) : Math.min(255, gray * 1.2 + 25);
-        d[i] = d[i + 1] = d[i + 2] = gray;
+        gray = Math.min(255, Math.max(0, (gray - 128) * 1.45 + 128));
+        data[i] = data[i + 1] = data[i + 2] = gray;
       }
-      ctx.putImageData(imgData, 0, 0);
+      ctx.putImageData(imageData, 0, 0);
       return canvas;
     }
 
-    // ดึงตัวเลขจำนวนเงินที่มีทศนิยม 2 ตำแหน่ง (เช่น 1,000.00) จากข้อความ OCR
     function parseAmountsFromOcrText(text) {
       if (!text) return [];
-      const normalized = String(text)
-        .replace(/(\d)\s*,\s*(\d{3})/g, '$1,$2')
-        .replace(/(\d)\s*\.\s*(\d{2})(?!\d)/g, '$1.$2');
-
-      const amounts = [];
-      const regex = /(?:^|[^\d.])(\d{1,3}(?:,\d{3})+|\d+)\.(\d{2})(?!\d)/g;
-      let m;
-      while ((m = regex.exec(normalized)) !== null) {
-        const rawInt = m[1];
-        // ข้ามตัวเลขที่มีเลข 0 นำหน้าหลายหลัก (เช่น เวลา 08.27 น. หรือ 00.00)
-        if (/^0\d/.test(rawInt)) continue;
-        const val = parseFloat(rawInt.replace(/,/g, '') + '.' + m[2]);
-        // ข้ามค่าธรรมเนียม 0.00 และตัวเลขที่ผิดปกติ
+      const found = new Set();
+      const cleaned = text.replace(/([0-9]),([0-9]{3})/g, '$1,$2');
+      const regex = /(?:\b|[^\d.,])(\d{1,3}(?:,\d{3})+|\d{1,7})\.(\d{2})(?!\d)/g;
+      let match;
+      while ((match = regex.exec(cleaned)) !== null) {
+        const numStr = `${match[1].replace(/,/g, '')}.${match[2]}`;
+        const val = parseFloat(numStr);
         if (!isNaN(val) && val > 0 && val <= 100000000) {
-          if (!amounts.some(a => Math.abs(a - val) < 0.005)) {
-            amounts.push(val);
-          }
+          found.add(Number(val.toFixed(2)));
         }
       }
-      // เรียงยอดเงินจากมากไปน้อย เพื่อให้ยอดโอนหลักอยู่ลำดับแรก
+      const amounts = Array.from(found);
       amounts.sort((a, b) => b - a);
       return amounts;
     }
 
-    // อ่านยอดเงินจากไฟล์สลิปด้วย Tesseract.js (ลองทั้งโหมดปกติและกลับสีสำหรับสลิปพื้นมืด)
-    function extractAmountsFromSlipFile(file) {
+    function validateDestinationAccount(ocrText) {
+      if (!ocrText) return { valid: false, matchedLabel: '' };
+      const raw = String(ocrText);
+      const compactNoSpace = raw.replace(/\s+/g, '');
+      const digitsAndX = raw.replace(/[^0-9xX*]/g, '').toLowerCase();
+
+      const accPatterns = [
+        /236[\s\-]*3[\s\-]*20136[\s\-]*1/,
+        /20136[\s\-]*1/,
+        /[xX*]{1,}[\s\-]*0?136[\s\-]*1/,
+        /[xX*]{1,}[\s\-]*20136/,
+        /0136[\s\-]*1/
+      ];
+      if (accPatterns.some(re => re.test(raw)) || digitsAndX.includes('201361') || digitsAndX.includes('2363201361')) {
+        return { valid: true, matchedLabel: 'เลขบัญชี 236-3-20136-1' };
+      }
+
+      const thaiPatterns = [
+        /โรงเรียนสระแก้ว/,
+        /รร\.?สระแก้ว/,
+        /ร\.ร\.?สระแก้ว/,
+        /สระแก้ว/,
+        /สระแกว/,
+        /ผ้าป่าเพื่อการศึกษา/,
+        /ผ้าป่า/,
+        /ผาปา/
+      ];
+      if (thaiPatterns.some(re => re.test(compactNoSpace))) {
+        return { valid: true, matchedLabel: 'ชื่อบัญชีโรงเรียนสระแก้ว' };
+      }
+
+      const lowerText = raw.toLowerCase();
+      if (/sa\s*kae[ow]|sakae[ow]|phapa/.test(lowerText)) {
+        return { valid: true, matchedLabel: 'ชื่อบัญชี Sakaeo' };
+      }
+
+      return { valid: false, matchedLabel: '' };
+    }
+
+    function analyzeSlipWithOcr(file) {
       return new Promise((resolve, reject) => {
         if (typeof Tesseract === 'undefined') {
-          reject(new Error('ระบบอ่านตัวเลขบนสลิปยังโหลดไม่เสร็จ กรุณารีเฟรชหน้าเว็บ'));
+          reject(new Error('ระบบอ่านข้อมูลบนสลิปยังโหลดไม่เสร็จ กรุณารีเฟรชหน้าเว็บ'));
           return;
         }
         const reader = new FileReader();
@@ -3089,23 +3084,30 @@
           const img = new Image();
           img.onload = async () => {
             try {
-              // รอบที่ 1: สำหรับสลิปพื้นสว่างปกติ
               const normalCanvas = renderSlipForOcr(img, false);
-              const res1 = await Tesseract.recognize(normalCanvas, 'eng');
-              let found = parseAmountsFromOcrText(res1?.data?.text || '');
+              const res1 = await Tesseract.recognize(normalCanvas, 'tha+eng');
+              const text1 = res1?.data?.text || '';
+              let amounts = parseAmountsFromOcrText(text1);
+              let destinationCheck = validateDestinationAccount(text1);
 
-              // รอบที่ 2: หากยังไม่พบ ลองกลับสีสำหรับสลิป Dark Mode
-              if (found.length === 0) {
+              if (amounts.length === 0 || !destinationCheck.valid) {
                 const invCanvas = renderSlipForOcr(img, true);
-                const res2 = await Tesseract.recognize(invCanvas, 'eng');
-                found = parseAmountsFromOcrText(res2?.data?.text || '');
+                const res2 = await Tesseract.recognize(invCanvas, 'tha+eng');
+                const text2 = res2?.data?.text || '';
+                if (amounts.length === 0) {
+                  amounts = parseAmountsFromOcrText(text2);
+                }
+                if (!destinationCheck.valid) {
+                  destinationCheck = validateDestinationAccount(text2);
+                }
               }
-              resolve(found);
+
+              resolve({ amounts, destinationCheck });
             } catch (err) {
               reject(err);
             }
           };
-          img.onerror = () => reject(new Error('ไม่สามารถเปิดรูปสลิปเพื่ออ่านยอดเงินได้'));
+          img.onerror = () => reject(new Error('ไม่สามารถเปิดรูปสลิปเพื่อตรวจสอบข้อมูลได้'));
           img.src = ev.target.result;
         };
         reader.onerror = () => reject(new Error('อ่านไฟล์รูปสลิปไม่สำเร็จ'));
@@ -3114,12 +3116,10 @@
     }
 
     function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
 
-    // เริ่มทำงานเมื่อเปิดหน้าเว็บ
+    // เริ่มต้นการทำงานเมื่อโหลดหน้าเว็บเสร็จ
     window.addEventListener('DOMContentLoaded', () => {
       lucide.createIcons();
       setDefaultTransferDateTime();
@@ -3127,12 +3127,8 @@
       fetchDonations(false);
       setInterval(() => fetchDonations(true), REFRESH_INTERVAL_MS);
 
-      // ตรวจจับการใช้งานของผู้ใช้เพื่อต่ออายุ Session และตัดออกอัตโนมัติเมื่อไม่ใช้นาน
-      ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(evt => {
-        window.addEventListener(evt, touchAuthActivity, { passive: true });
-      });
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) checkIdleTimeout();
+      ['click', 'mousemove', 'keydown', 'touchstart', 'scroll'].forEach(evt => {
+        window.addEventListener(evt, touchUserActivity, { passive: true });
       });
       setInterval(checkIdleTimeout, 30000);
     });
