@@ -3166,6 +3166,12 @@
       const raw = String(ocrText);
       const compactNoSpace = raw.replace(/\s+/g, '');
       const digitsOnly = raw.replace(/[^0-9]/g, '');
+      // แก้กรณี OCR อ่านเลข 0 เป็น O/o หรือ 1 เป็น I/l ในชุดตัวเลขรหัสยาวๆ
+      const digitsFuzzy = raw
+        .replace(/([0-9])[Oo](?=[0-9])/g, '$10')
+        .replace(/(?<=[0-9])[Oo]/g, '0')
+        .replace(/[Oo](?=[0-9]{4,})/g, '0')
+        .replace(/[^0-9]/g, '');
       const digitsAndX = raw.replace(/[^0-9xX*]/g, '').toLowerCase();
 
       // 1. ตรวจสอบเลขบัญชีผ้าป่าโดยตรง (236-3-20136-1)
@@ -3181,12 +3187,17 @@
       }
 
       // 2. ตรวจสอบรหัส e-Donation และรหัสหน่วยรับบริจาค โรงเรียนสระแก้ว
-      if (
-        digitsOnly.includes('010753700088295') ||
-        digitsOnly.includes('753700088295') ||
-        digitsOnly.includes('0994002420142') ||
-        digitsOnly.includes('994002420142')
-      ) {
+      // รองรับทั้งรูปแบบเต็ม (0994002420142) และรูปแบบที่บางธนาคารเช่น ธ.กรุงเทพ ตัดเหลือ 12 หลัก (099400242014)
+      const hasEdonationCode = (str) => (
+        str.includes('010753700088295') ||
+        str.includes('753700088295') ||
+        str.includes('0994002420142') ||
+        str.includes('994002420142') ||
+        str.includes('099400242014') ||
+        str.includes('99400242014') ||
+        (str.includes('0107537000') && str.includes('88295'))
+      );
+      if (hasEdonationCode(digitsOnly) || hasEdonationCode(digitsFuzzy)) {
         return { valid: true, matchedLabel: 'e-Donation โรงเรียนสระแก้ว' };
       }
 
@@ -3211,6 +3222,11 @@
         return { valid: true, matchedLabel: 'SAKAEO SCHOOL (e-Donation)' };
       }
 
+      // 5. กรณีสลิป e-Donation ที่มีคำว่า TUNGNGERN / E-DONATION ร่วมกับรหัสขึ้นต้นหน่วยรับบริจาคของโรงเรียน
+      if (/(tungngern|e[\-\s]?donation)/i.test(raw) && (digitsFuzzy.includes('0994002420') || digitsFuzzy.includes('994002420'))) {
+        return { valid: true, matchedLabel: 'e-Donation โรงเรียนสระแก้ว' };
+      }
+
       return { valid: false, matchedLabel: '' };
     }
 
@@ -3231,11 +3247,14 @@
               let amounts = parseAmountsFromOcrText(text1);
               let destinationCheck = validateDestinationAccount(text1);
 
-              // หากโหมด tha+eng อ่านตัวเลขยอดเงินไม่ติด ให้ลองสแกนด้วยโหมด eng ล้วน (อ่านตัวเลขและลูกน้ำแม่นยำกว่ามาก)
-              if (amounts.length === 0) {
+              // หากโหมด tha+eng อ่านยอดเงินหรือรหัสบัญชีปลายทางไม่ติด ให้ลองสแกนด้วยโหมด eng ล้วน
+              // (โหมด eng อ่านรหัสตัวเลข e-Donation เช่น 099400242014 และ 010753700088295 ได้แม่นยำกว่ามาก)
+              if (amounts.length === 0 || !destinationCheck.valid) {
                 const resEng = await Tesseract.recognize(normalCanvas, 'eng');
                 const textEng = resEng?.data?.text || '';
-                amounts = parseAmountsFromOcrText(textEng);
+                if (amounts.length === 0) {
+                  amounts = parseAmountsFromOcrText(textEng);
+                }
                 if (!destinationCheck.valid) {
                   destinationCheck = validateDestinationAccount(textEng);
                 }
@@ -3252,9 +3271,15 @@
                 if (!destinationCheck.valid) {
                   destinationCheck = validateDestinationAccount(text2);
                 }
-                if (amounts.length === 0) {
+                if (amounts.length === 0 || !destinationCheck.valid) {
                   const resInvEng = await Tesseract.recognize(invCanvas, 'eng');
-                  amounts = parseAmountsFromOcrText(resInvEng?.data?.text || '');
+                  const textInvEng = resInvEng?.data?.text || '';
+                  if (amounts.length === 0) {
+                    amounts = parseAmountsFromOcrText(textInvEng);
+                  }
+                  if (!destinationCheck.valid) {
+                    destinationCheck = validateDestinationAccount(textInvEng);
+                  }
                 }
               }
 
